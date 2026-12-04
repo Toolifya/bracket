@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>bracket — Go için derleme zamanı odaklı web framework'ü</title>
+  <meta name="description" content="bracket, Go standart kütüphanesi üzerine kurulu, derleme zamanı kod üretimi yapan sıfır bağımlılıklı bir web framework'üdür." />
+  <meta name="theme-color" content="#080c17" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080c17'/%3E%3Ctext x='32' y='45' font-size='42' text-anchor='middle' fill='%2338bdf8' font-family='monospace'%3E%7B%7D%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/styles.css" />
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Menüyü aç" aria-expanded="false">☰</button>
+    <a class="brand" href="#giris" aria-label="bracket ana sayfa">
+      <span class="brand-mark">{</span>
+      <span class="brand-name">bracket</span>
+      <span class="brand-mark">}</span>
+      <span class="version-badge">v1.0.0</span>
+    </a>
+    <div class="topbar-actions">
+      <label class="search">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="search" type="search" placeholder="Bölüm ara…" autocomplete="off" aria-label="Dokümantasyonda ara" />
+        <kbd>/</kbd>
+      </label>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Tema değiştir" title="Tema">☀</button>
+    </div>
+  </header>
+
+  <div class="progress" id="progress" aria-hidden="true"></div>
+  <div class="scrim" id="scrim" aria-hidden="true"></div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="Yan menü">
+      <nav id="nav">
+        <p class="nav-group">Başlangıç</p>
+        <a href="#giris" data-nav>Giriş</a>
+        <a href="#hizli-baslangic" data-nav>Hızlı Başlangıç</a>
+        <a href="#rotalar" data-nav>Rotalar</a>
+        <a href="#middleware" data-nav>Middleware</a>
+
+        <p class="nav-group">Çekirdek</p>
+        <a href="#sunucu" data-nav>Sunucu &amp; Shutdown <span class="tag-new">yeni</span></a>
+        <a href="#container" data-nav>Container &amp; Config</a>
+        <a href="#dogrulama" data-nav>Doğrulama &amp; Binding</a>
+        <a href="#veritabani" data-nav>Veritabanı &amp; Migration</a>
+        <a href="#console" data-nav>Console &amp; Scheduler</a>
+        <a href="#auth" data-nav>Auth &amp; Session</a>
+        <a href="#gorunumler" data-nav>Görünümler</a>
+
+        <p class="nav-group">Altyapı</p>
+        <a href="#altyapi" data-nav>Cache · Storage · Mail · Event · Queue</a>
+
+        <p class="nav-group">Referans</p>
+        <a href="#paketler" data-nav>Paketler</a>
+        <a href="#surumleme" data-nav>Sürümleme &amp; Yol Haritası</a>
+      </nav>
+      <p class="no-results" id="noResults">Eşleşen bölüm yok.</p>
+    </aside>
+
+    <main class="content">
+      <!-- ============ GİRİŞ ============ -->
+      <section id="giris" class="hero">
+        <span class="hero-kicker">Go · Derleme zamanı · Sıfır bağımlılık</span>
+        <h1>Go için <span class="grad">derleme zamanı</span> odaklı web framework'ü</h1>
+        <p class="hero-lead">
+          Laravel'in geliştirici deneyimini Go'nun derleme modeline taşır. Runtime reflection
+          veya service locator yok; rotalar, container, doğrulama ve migration'lar
+          <code>bracket generate</code> ile normal, okunabilir Go koduna dönüşür.
+        </p>
+        <p class="hero-lead">
+          <strong>English:</strong> Bracket is a zero-dependency, compile-time-oriented Go web framework.
+          <a href="https://github.com/Toolifya/bracket#english-overview">Read the English overview</a>.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#hizli-baslangic">Hızlı başla →</a>
+          <a class="btn btn-ghost" href="#sunucu">Sunucu ve shutdown</a>
+        </div>
+        <div class="pill-row">
+          <span class="pill">stdlib only</span>
+          <span class="pill">no reflection</span>
+          <span class="pill">Go 1.24+</span>
+          <span class="pill">v1.0.0</span>
+        </div>
+
+        <div class="feature-grid">
+          <article class="card">
+            <div class="ico">◈</div>
+            <h3>Sıfır bağımlılık</h3>
+            <p><code>go.mod</code> içinde <code>require</code> yoktur. Framework yalnızca standart kütüphane üzerine kuruludur.</p>
+          </article>
+          <article class="card">
+            <div class="ico">⚙</div>
+            <h3>Derleme zamanı</h3>
+            <p>Keşif ve bağlama <code>bracket generate</code> ile yapılır. Çalışma zamanında yalnızca üretilmiş, tip güvenli kod çalışır.</p>
+          </article>
+          <article class="card">
+            <div class="ico">⌘</div>
+            <h3>Go hissi</h3>
+            <p>Handler'lar sıradan Go fonksiyonlarıdır; derleyici ve IDE her bağlantıyı görür.</p>
+          </article>
+          <article class="card">
+            <div class="ico">🛡</div>
+            <h3>Güvenli varsayılanlar</h3>
+            <p>Gövde limitleri, panic recovery, güvenlik başlıkları, CSRF ve güvenli sunucu zaman aşımları hazır gelir.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============ HIZLI BAŞLANGIÇ ============ -->
+      <section id="hizli-baslangic">
+        <h2>Hızlı Başlangıç</h2>
+        <p>Go 1.24 veya üstü gerekir. Yeni bir proje için <code>bracket new</code>, hazır örnek için <code>examples/hello</code> kullanılabilir.</p>
+
+        <div class="code"><pre><code class="language-bash">go install github.com/Toolifya/bracket/cmd/bracket@latest
+bracket new ../demo
+cd ../demo
+go generate ./...
+go run .
+
+# depo içinden:
+go run ./cmd/bracket new ../demo
+go run ../bracket/cmd/bracket serve -generate -addr :8080 .</code></pre></div>
+
+        <p><code>bracket serve</code> hedef dizinde <code>go run .</code> çalıştırır; <code>-generate</code> önce kod üretir, <code>-addr</code> adresi <code>ADDR</code>/<code>BRACKET_ADDR</code> olarak dışa aktarır.</p>
+
+        <p>Hazır örnek uygulama tüm alt sistemleri tek bir binada birleştirir:</p>
+
+        <ol class="steps">
+          <li>
+            <strong>Kodu üret.</strong> Yorumlardan rotaları, container'ı, doğrulamaları ve diğer registry'leri oluşturur.
+            <div class="code"><pre><code class="language-bash">go generate ./examples/hello</code></pre></div>
+          </li>
+          <li>
+            <strong>Çalıştır.</strong> Varsayılan adres <code>:8080</code>, <code>BRACKET_ADDR</code> ile değiştirilebilir.
+            <div class="code"><pre><code class="language-bash">BRACKET_ADDR=127.0.0.1:8080 go run ./examples/hello</code></pre></div>
+          </li>
+          <li>
+            <strong>Dene.</strong>
+            <div class="code"><pre><code class="language-bash">curl http://localhost:8080/
+curl http://localhost:8080/users/42
+curl -X POST http://localhost:8080/users \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Ada"}'</code></pre></div>
+          </li>
+        </ol>
+
+        <div class="callout tip">
+          <strong>İpucu.</strong> Üretilen dosyalar <code>*_gen.go</code> adını taşır, gofmt edilmiştir ve commit edilebilir.
+          CI'da <code>go run ./cmd/bracket generate -check ./app</code> ile bayat çıktıyı yakalayabilirsiniz.
+        </div>
+      </section>
+
+      <!-- ============ ROTALAR ============ -->
+      <section id="rotalar">
+        <h2>Rotalar</h2>
+        <p>Bir paket içindeki yorumlar taranır ve <code>routes_gen.go</code> içinde statik bir tabloya dönüşür:</p>
+
+        <div class="code"><pre><code class="language-go">//bracket:route GET /users/{id} -&gt; users.Show
+//bracket:route POST /users -&gt; users.Create requireJSON</code></pre></div>
+
+        <p>Handler sıradan bir Go fonksiyonudur:</p>
+        <div class="code"><pre><code class="language-go">func (u *UserController) Show(c *http.Context) error {
+	return c.JSON(http.StatusOK, map[string]string{"id": c.Param("id")})
+}</code></pre></div>
+
+        <h3>Route sözdizimi</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Biçim</th><th>Anlam</th></tr></thead>
+            <tbody>
+              <tr><td><code>/users</code></td><td>statik</td></tr>
+              <tr><td><code>/users/{id}</code></td><td>tek segment parametresi</td></tr>
+              <tr><td><code>/files/{path...}</code></td><td>kalan yolu yakalar; son segment olmalıdır</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ul>
+          <li>Statik segmentler parametrelerden, parametreler catch-all'dan önce denenir.</li>
+          <li>Sondaki <code>/</code> yok sayılır (<code>/health</code> ve <code>/health/</code> aynıdır).</li>
+          <li><code>HEAD</code>, açık bir <code>HEAD</code> rotası yoksa <code>GET</code> rotasına düşer.</li>
+          <li>Yol var ama metot yoksa <code>405</code> ve <code>Allow</code> başlığı döner.</li>
+        </ul>
+
+        <h3>URL üretimi</h3>
+        <div class="code"><pre><code class="language-go">//bracket:route GET /users/{id} -&gt; users.Show name=user.show
+//bracket:route GET /files/{path...} -&gt; Files name=file</code></pre></div>
+        <div class="code"><pre><code class="language-go">link := URLs{}.UserShow("42")   // /users/42
+file := URLs{}.File("a/b.txt")  // /files/a/b.txt</code></pre></div>
+        <p><code>name=</code> verilen rotalar için <code>urls_gen.go</code> üretilir. Adlar <code>[A-Za-z][A-Za-z0-9_.-]*</code> biçimindedir ve PascalCase metotlara çevrilir. Parametreler rota sırasına göre <code>string</code> alınır; tek segmentler <code>url.PathEscape</code>, catch-all değerleri segment segment kaçışlanır. <code>http.PathFor</code> doğrudan da kullanılabilir. Üretilen URL yalnızca yolu içerir; <code>URLs</code> tip adı rezervedir.</p>
+
+        <h3>Gruplar ve middleware</h3>
+        <div class="code"><pre><code class="language-go">api := router.Group("/api", authMiddleware)
+api.Get("/me", users.Me)
+
+v1 := api.Group("/v1")
+v1.Post("/users", users.Create)</code></pre></div>
+        <p>Annotation üzerinde middleware, handler'dan sonra yazılır:</p>
+        <div class="code"><pre><code class="language-go">//bracket:route POST /users -&gt; users.Create requireJSON</code></pre></div>
+
+        <h3>Statik dosyalar</h3>
+        <div class="code"><pre><code class="language-go">router.Static("/assets", "public")
+router.StaticFS("/static", embeddedFiles)</code></pre></div>
+        <p><code>os.Root</code> ile yol kaçışı engellenir, dizin listelemesi kapalıdır ve dizinler <code>index.html</code> sunar. ETag, Range, koşullu istekler ve <code>HEAD</code> desteklenir; <code>StaticFS</code> gömülü varlıklar içindir.</p>
+
+        <h3>Yanıtlar ve çerezler</h3>
+        <div class="code"><pre><code class="language-go">func Export(c *http.Context) error {
+	c.SetCookie(&amp;http.Cookie{
+		Name:     "theme",
+		Value:    "dark",
+		Path:     "/",
+		HttpOnly: true,
+	})
+	return c.Download("report.csv", data)
+}</code></pre></div>
+        <p><code>Bytes</code>, <code>Stream</code> ve <code>Download</code> yanıtları; <code>Cookie</code>, <code>SetCookie</code> ve <code>DeleteCookie</code> çerezleri yönetir. <code>Download</code> dosya adını başlık enjeksiyonuna karşı arındırır.</p>
+        <p><code>SendContent(name, modTime, io.ReadSeeker)</code> dosyayı Range, <code>HEAD</code>, <code>Last-Modified</code> ve koşullu isteklerle sunar; dosyayı uygulama açıp kapatır.</p>
+
+        <h3>Server-Sent Events</h3>
+        <div class="code"><pre><code class="language-go">func Progress(c *http.Context) error {
+	stream, err := c.EventStream()
+	if err != nil {
+		return err
+	}
+	for _, percent := range []int{25, 50, 100} {
+		if err := stream.Send("progress", map[string]int{"percent": percent}); err != nil {
+			return nil // client disconnected
+		}
+	}
+	return stream.Comment("done")
+}</code></pre></div>
+        <p><code>EventStream</code> <code>text/event-stream</code> yanıtı başlatır; <code>Send</code>/<code>SendWithID</code>, <code>Comment</code> ve <code>Retry</code> olayları yazar. Çok satırlı veriler <code>data:</code> satırlarına bölünür, her olay flush edilir ve yazımlar eşzamanlı kullanıma uygundur. <code>Compress</code> SSE'yi sıkıştırmaz. Yeniden bağlanan istemci son kimliği <code>Last-Event-ID</code> başlığıyla gönderir.</p>
+
+        <h3>WebSocket</h3>
+        <div class="code"><pre><code class="language-go">func Echo(c *http.Context) error {
+	conn, err := websocket.DefaultUpgrader.Upgrade(c.Writer, c.Request)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	for {
+		kind, data, err := conn.ReadMessage()
+		if err != nil {
+			return nil
+		}
+		if err := conn.WriteMessage(kind, data); err != nil {
+			return nil
+		}
+	}
+}</code></pre></div>
+        <p><code>github.com/Toolifya/bracket/websocket</code> RFC 6455 el sıkışmasını, maskelemeyi, parçalı mesajları, ping/pong ve close akışını yönetir. Varsayılan okuma sınırı 1 MiB'dir; <code>Upgrader.ReadLimit</code>, <code>Subprotocols</code> ve <code>CheckOrigin</code> ile özelleştirilir. Okumalar tek goroutine'de, yazımlar eşzamanlı yapılabilir. HTTP/1.1 gereklidir; HTTP/2 WebSocket desteklenmez. Uzun bağlantılar için sunucu <code>WriteTimeout</code> değerini kapatın veya yükseltin.</p>
+      </section>
+
+      <!-- ============ MIDDLEWARE ============ -->
+      <section id="middleware">
+        <h2>Middleware</h2>
+        <p>Global middleware zinciri kernel üzerinde kurulur. <strong>İlk eklenen en dıştadır.</strong></p>
+
+        <div class="code"><pre><code class="language-go">kernel := http.NewKernel(router)
+kernel.Use(
+	middleware.Logger(),
+	middleware.RequestID(),
+	middleware.BodyLimit(10 << 20),
+	middleware.SecureHeaders(),
+	cors.Middleware(),
+	limiter.Middleware(),
+	sessions.Middleware(),
+	middleware.CSRF(),
+)</code></pre></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Middleware</th><th>Görev</th></tr></thead>
+            <tbody>
+              <tr><td><code>Logger</code></td><td>Metot, yol, durum, süre ve <code>request_id</code> loglar.</td></tr>
+              <tr><td><code>RequestID</code></td><td>Geçerli <code>X-Request-ID</code>'yi korur, yoksa üretir.</td></tr>
+              <tr><td><code>SecureHeaders</code></td><td>Katı CSP, <code>nosniff</code>, <code>DENY</code>, <code>no-referrer</code>.</td></tr>
+              <tr><td><code>CSRF</code></td><td>Oturuma bağlı senkronizasyon token'ı doğrular.</td></tr>
+              <tr><td><code>RateLimiter</code></td><td>Sabit pencereli hız sınırı; bellek veya paylaşılan SQL store; <code>429</code> + <code>Retry-After</code>.</td></tr>
+              <tr><td><code>Timeout</code></td><td>İsteğe context deadline ekler; <code>DeadlineExceeded</code> <code>504</code> döner.</td></tr>
+              <tr><td><code>BodyLimit</code></td><td>İstek gövdesini baytla sınırlar; <code>Content-Length</code> aşımını handler çalışmadan, bilinmeyen uzunlukları okuma sırasında <code>413</code> ile reddeder.</td></tr>
+              <tr><td><code>SignedURL</code></td><td><code>auth.SignURL</code> imzasını doğrular; eksik, kurcalanmış veya süresi dolmuş medya URL'lerini <code>403</code> ile reddeder.</td></tr>
+              <tr><td><code>Compress</code></td><td><code>Accept-Encoding</code>'e göre codec müzakeresi; gzip/deflate yerleşik, Brotli adaptörle. İkili içerik, Range, HEAD, 204/304 ve SSE atlanır.</td></tr>
+              <tr><td><code>CORS</code></td><td>Kesin origin allowlist'i ve preflight doğrulaması.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warn">
+          <strong>Sıralama önemli.</strong> <code>RequestID</code> en dışta olmalı; <code>BodyLimit</code> gövde okuyan middleware'lerden önce gelmeli; CORS preflight'ı oturum/CSRF'den
+          önce yanıtlamalı; <code>CSRF</code>, session middleware'inden sonra çalışmalıdır.
+        </div>
+
+        <h3>Paylaşılan hız sınırı</h3>
+        <p>Varsayılan <code>NewRateLimiter</code> süreç içi bellek store'u kullanır. Birden fazla örnek aynı sayacı paylaşacaksa SQL store bağlayın:</p>
+        <div class="code"><pre><code class="language-go">store := middleware.NewSQLRateLimitStore(db)
+if err := store.Ensure(ctx); err != nil {
+	return err
+}
+limiter, err := middleware.NewRateLimiterWithStore(middleware.RateLimitConfig{
+	Limit:  60,
+	Window: time.Minute,
+}, store)
+if err != nil {
+	return err
+}
+kernel.Use(limiter.Middleware())</code></pre></div>
+
+        <h3>Metrikler</h3>
+        <p><code>github.com/Toolifya/bracket/metrics</code> istekleri Prometheus metin formatında toplar. Registry'yi middleware ve <code>/metrics</code> ucu arasında paylaşın:</p>
+        <div class="code"><pre><code class="language-go">registry := metrics.New()
+kernel.Use(registry.Middleware())
+
+router.Get("/metrics", registry.Handler())</code></pre></div>
+        <p><code>http_requests_total</code>, <code>http_request_duration_seconds</code> ve <code>http_active_requests</code> üretilir. <code>route</code> etiketi eşleşen desendir, ham yol değil; <code>/metrics</code> üretimde korunmalıdır.</p>
+
+        <h3>Tracing</h3>
+        <div class="code"><pre><code class="language-go">kernel.Use(tracing.Middleware())
+
+func Handler(c *http.Context) error {
+	span, ok := tracing.FromContext(c.Request.Context())
+	if ok {
+		log.Printf("trace=%s span=%s", span.TraceID, span.SpanID)
+	}
+	return c.String(http.StatusOK, "ok")
+}</code></pre></div>
+        <p>W3C <code>traceparent</code> izi sürdürülür veya yeni iz başlatılır; <code>X-Trace-ID</code> yanıt başlığı yazılır. Geçersiz, sıfır kimlikli veya desteklenmeyen başlıklar reddedilir.</p>
+      </section>
+
+      <!-- ============ SUNUCU & SHUTDOWN ============ -->
+      <section id="sunucu">
+        <h2>Sunucu &amp; Graceful Shutdown</h2>
+        <p>
+          <code>Kernel</code>, standart <code>net/http.Server</code>'ı güvenli varsayılan zaman aşımlarıyla kurar.
+          Tüm alanlar <code>ServerConfig</code> ile özelleştirilir.
+        </p>
+
+        <div class="code"><pre><code class="language-go">server := kernel.ServerWith(http.ServerConfig{
+	Addr:              ":8080",
+	ReadHeaderTimeout: 5 * time.Second,
+	ReadTimeout:       30 * time.Second,
+	WriteTimeout:      30 * time.Second, // SSE/WebSocket için negatif değer verin
+	IdleTimeout:       60 * time.Second,
+})</code></pre></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Alan</th><th>Varsayılan</th><th>Açıklama</th></tr></thead>
+            <tbody>
+              <tr><td><code>ReadHeaderTimeout</code></td><td>5 sn</td><td>İstek başlıklarını okuma süresi.</td></tr>
+              <tr><td><code>ReadTimeout</code></td><td>60 sn</td><td>Gövde dahil tüm isteği okuma süresi.</td></tr>
+              <tr><td><code>WriteTimeout</code></td><td>60 sn</td><td>Yanıtı yazma süresi.</td></tr>
+              <tr><td><code>IdleTimeout</code></td><td>60 sn</td><td>Keep-alive boşluk süresi.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Sıfır değer varsayılanı seçer; <strong>negatif değer ilgili zaman aşımını kapatır</strong> (akış/SSE için).</p>
+
+        <h3>Context ile temiz kapanış</h3>
+        <p><code>Kernel.Run</code>, context iptalinde yeni bağlantıları durdurur ve uçuştaki istekleri bekler:</p>
+        <div class="code"><pre><code class="language-go">ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+defer stop()
+
+kernel.SetShutdownTimeout(10 * time.Second) // varsayılan 5 sn
+if err := kernel.Run(ctx, ":8080"); err != nil {
+	log.Fatal(err)
+}</code></pre></div>
+
+        <ul>
+          <li>Temiz kapanışta <code>Run</code> <code>nil</code> döner; dinleme veya kapatma hatası aynen döner.</li>
+          <li>Kapanış zaman aşımında <code>Server.Close</code> ile bağlantılar zorla kapatılır.</li>
+          <li><code>Server</code>, <code>ListenAndServe</code> ve <code>NewKernel</code> imzaları geriye dönük uyumludur.</li>
+        </ul>
+
+        <div class="callout danger">
+          <strong>Güvenlik.</strong> Varsayılan <code>ReadTimeout</code> ve <code>WriteTimeout</code>, yavaş istemci/gövde
+          saldırılarının bağlantıları süresiz tutmasını engeller. Büyük yükleme veya uzun akış kullanıyorsanız
+          ilgili alanı açıkça ayarlayın.
+        </div>
+      </section>
+
+      <!-- ============ CONTAINER & CONFIG ============ -->
+      <section id="container">
+        <h2>Container &amp; Config</h2>
+        <p>Bağımlılıklar derleme zamanında çözülür. Runtime reflection, service locator veya container lookup yoktur.</p>
+
+        <div class="code"><pre><code class="language-go">//bracket:provide
+func NewUserRepository(logger *slog.Logger) *UserRepository
+
+//bracket:provide
+func NewUserService(repo *UserRepository, cfg *Config) (*UserService, error)
+
+//bracket:inject
+type App struct {
+	Service *UserService
+	Config  *Config
+	Logger  *slog.Logger
+}
+
+//bracket:config
+type Config struct {
+	Addr    string        `env:"ADDR" default:":8080"`
+	Debug   bool          `env:"DEBUG" default:"false"`
+	Timeout time.Duration `env:"TIMEOUT" required:"true"`
+}</code></pre></div>
+
+        <p><code>bracket generate</code> grafiği topolojik sıraya koyar ve <code>container_gen.go</code> üretir:</p>
+        <div class="code"><pre><code class="language-go">func NewContainer() (*Container, error) {
+	container := &amp;Container{}
+	var err error
+	container.Logger = slog.Default()
+	container.Config, err = bracketLoadConfig()
+	// ...
+	container.UserService, err = NewUserService(container.UserRepository, container.Config)
+	// ...
+	return container, nil
+}</code></pre></div>
+
+        <ul>
+          <li>Constructor <code>T</code> veya <code>(T, error)</code> döndürür; variadic ve generic olamaz.</li>
+          <li>Her tip için tek sağlayıcı vardır; lifetime başlangıçta singleton'dır.</li>
+          <li>Eksik sağlayıcı, yinelenen sağlayıcı ve döngü kaynak konumuyla bildirilir.</li>
+          <li>Config tipleri: <code>string</code>, <code>bool</code>, <code>int</code>, <code>int64</code>, <code>uint64</code>, <code>float64</code>, <code>time.Duration</code>.</li>
+        </ul>
+      </section>
+
+      <!-- ============ DOĞRULAMA & BINDING ============ -->
+      <section id="dogrulama">
+        <h2>Doğrulama &amp; Binding</h2>
+        <p>Request struct'ları <code>validate</code> etiketleriyle işaretlenir; <code>Validate()</code> derleme zamanında üretilir.</p>
+
+        <div class="code"><pre><code class="language-go">type CreateUser struct {
+	Name  string `json:"name" validate:"required,min=2"`
+	Email string `json:"email" validate:"required,email"`
+}
+
+func (u *UserController) Create(c *http.Context) error {
+	var input CreateUser
+	if err := c.BindJSON(&amp;input); err != nil {
+		return err
+	}
+	return c.JSON(http.StatusCreated, input)
+}</code></pre></div>
+
+        <p><code>BindJSON</code> önce katı JSON çözümü yapar, sonra <code>Validate</code> çağırır. Geçersiz JSON <code>400</code>, doğrulama hatası <code>422</code> olur.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Kural</th><th>Desteklenen alanlar</th><th>Anlam</th></tr></thead>
+            <tbody>
+              <tr><td><code>required</code></td><td>string, bool, sayı, pointer, slice, map</td><td>boş/sıfır olamaz; bool için <code>true</code></td></tr>
+              <tr><td><code>min=N</code> / <code>max=N</code></td><td>string, sayı, slice, map, nested slice</td><td>en az/en çok N karakter/sayı/öğe</td></tr>
+              <tr><td><code>len=N</code></td><td>string, slice, map, nested slice</td><td>tam N karakter/öğe</td></tr>
+              <tr><td><code>email</code></td><td>string</td><td>geçerli e-posta adresi</td></tr>
+              <tr><td><code>url</code></td><td>string</td><td>scheme ve host içeren mutlak URL</td></tr>
+              <tr><td><code>uuid</code></td><td>string</td><td>kanonik 8-4-4-4-12 UUID</td></tr>
+              <tr><td><code>gt=N</code> / <code>gte=N</code> / <code>lt=N</code> / <code>lte=N</code></td><td>sayı</td><td>N ile karşılaştırma</td></tr>
+              <tr><td><code>eqfield=Alan</code> / <code>nefield=Alan</code></td><td>string, bool, sayı</td><td>başka bir alanla eşit/farklı</td></tr>
+              <tr><td><code>nested</code></td><td>nested struct, pointer, slice</td><td>alt <code>Validate()</code> metodunu çağırır</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>İç içe doğrulama</h3>
+        <p><code>nested</code> kuralı, alt tipin üretilmiş veya elle yazılmış <code>Validate() error</code> metodunu çağırır. Değer, pointer, slice ve slice-of-pointer desteklenir.</p>
+        <div class="code"><pre><code class="language-go">type Address struct {
+	City string `json:"city" validate:"required,min=2"`
+	Zip  string `json:"zip" validate:"required,len=5"`
+}
+
+type CreateUser struct {
+	Name     string     `json:"name" validate:"required"`
+	Address  Address    `json:"address" validate:"nested"`   // değer
+	Billing  *Address   `json:"billing" validate:"nested"`   // pointer, nil ise atlanır
+	Previous []Address  `json:"previous" validate:"nested"`  // slice
+	Friends  []*Address `json:"friends" validate:"nested"`   // slice-of-pointer
+}</code></pre></div>
+        <div class="callout tip">
+          <strong>Önekli hata yolları.</strong> Alt hatalar <code>address.city</code>, <code>items[0].name</code> biçiminde birleştirilir. Slice alanlarında <code>min</code>/<code>max</code>/<code>len</code> ile uzunluk, <code>nested</code> ile öğe doğrulaması birlikte kullanılabilir.
+        </div>
+
+        <h3>Form binding</h3>
+        <div class="code"><pre><code class="language-go">type CreateUser struct {
+	Name     string   `json:"name" form:"name" validate:"required,min=2"`
+	Email    string   `json:"email" form:"email" validate:"required,email"`
+	Tags     []string `form:"tags"`
+	Remember *bool    `form:"remember"`
+}
+
+func (u *UserController) CreateForm(c *http.Context) error {
+	var input CreateUser
+	if err := c.BindForm(&amp;input); err != nil {
+		return err
+	}
+	return c.JSON(http.StatusCreated, input)
+}</code></pre></div>
+
+        <p>Gövde değerleri query değerlerinden önce gelir; aynı anahtar için gövde kazanır. Gövde varsa <code>application/x-www-form-urlencoded</code> veya <code>multipart/form-data</code> kabul edilir; diğer türler <code>415</code> döner.</p>
+
+        <h3>Query binding</h3>
+        <div class="code"><pre><code class="language-go">type SearchQuery struct {
+	Q    string `json:"q" form:"q" validate:"required,min=2"`
+	Page int    `json:"page" form:"page" validate:"min=1"`
+}
+
+func Search(c *http.Context) error {
+	var input SearchQuery
+	if err := c.BindQuery(&input); err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, input)
+}</code></pre></div>
+        <p><code>BindQuery</code> gövdeyi okumaz; yalnızca query değerlerini bağlar ve <code>Validate</code> çalıştırır. Aynı <code>form</code> etiketleri hem body hem query için geçerlidir.</p>
+
+        <div class="callout">
+          <strong>Varsayılan hata gövdesi.</strong>
+          <div class="code"><pre><code class="language-json">{
+  "error": {
+    "status": 422,
+    "message": "validation failed",
+    "fields": { "name": "must be at least 2 characters" }
+  }
+}</code></pre></div>
+        </div>
+
+        <h3>Dosya yükleme</h3>
+        <p>Multipart metin alanları <code>BindForm</code> ile bağlanır; yüklenen dosyalar <code>FormFile</code> ve <code>FormFiles</code> ile okunur.</p>
+        <div class="code"><pre><code class="language-go">func Upload(c *http.Context) error {
+	file, err := c.FormFile("avatar")
+	if err != nil {
+		return err
+	}
+	if file.Size &gt; 2&lt;&lt;20 {
+		return http.BadRequest("avatar is too large")
+	}
+	kind, err := file.DetectContentType()
+	if err != nil {
+		return err
+	}
+	if kind != "image/png" {
+		return http.BadRequest("avatar must be a PNG")
+	}
+
+	dir, err := os.MkdirTemp("", "uploads-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+
+	path, err := file.Save(dir)
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusCreated, map[string]string{"path": path})
+}</code></pre></div>
+        <div class="callout warn">
+          <strong>Yükleme güvenliği.</strong> <code>Filename</code> dizin ve kontrol karakterlerinden arındırılır, <code>Save</code> mevcut dosyanın üzerine yazmaz ve <code>DetectContentType</code> HTML'i etkisizleştirir. Dosya türü ve boyutu yine uygulama tarafından doğrulanmalıdır. Gövde 10 MiB sınırına tabidir (<code>413</code>); <code>BodyLimit</code> ile daha dar bir üst sınır konabilir.
+        </div>
+      </section>
+
+      <!-- ============ VERİTABANI & MIGRATION ============ -->
+      <section id="veritabani">
+        <h2>Veritabanı &amp; Migration</h2>
+        <p>Katman <code>database/sql</code> üzerine incedir; sürücü uygulama tarafından import edilir, framework hiçbir sürücüyü kendisi import etmez.</p>
+
+        <div class="code"><pre><code class="language-go">db, err := database.Open("sqlite", "file:app.db", database.Question{})
+if err != nil {
+	return err
+}
+defer db.Close()</code></pre></div>
+
+        <p><code>Question</code> SQLite/MySQL, <code>Dollar</code> PostgreSQL içindir. Sorgular saf builder'larla kurulur; değerler her zaman placeholder argümanıdır:</p>
+        <div class="code"><pre><code class="language-go">query, args, err := database.Select("id", "name").
+	From("users").
+	WhereEq("id", 42).
+	Build()</code></pre></div>
+
+        <p>JOIN, gruplama ve HAVING yapılandırılmış builder'larla kurulur; tablo/sütun adları doğrulanır:</p>
+        <div class="code"><pre><code class="language-go">query, args, err := database.SelectRaw("users.id", "COUNT(posts.id)").
+	From("users").
+	LeftJoin("posts", "posts.user_id", "users.id").
+	GroupBy("users.id").
+	Having("COUNT(posts.id) &gt; ?", 3).
+	OrderByDesc("users.id").
+	Limit(20).
+	Build()</code></pre></div>
+        <p>Filtre yardımcıları: <code>WhereNe</code>, <code>WhereGt</code>/<code>WhereGte</code>/<code>WhereLt</code>/<code>WhereLte</code> ve <code>WhereContains</code>. <code>WhereContains</code> LIKE jokerlerini kaçırır.</p>
+        <p>Sayfalama: <code>database.NewPage(number, size)</code> normalizasyon yapar (varsayılan 20, üst sınır 100); <code>Paginate(page)</code> <code>LIMIT</code>/<code>OFFSET</code> uygular.</p>
+
+        <p><code>Update</code> ve <code>DeleteFrom</code> en az bir koşul ister; tüm satırlar için açıkça <code>.All()</code> çağrılır. Tablo/sütun adları katı bir tanımlayıcı kuralıyla doğrulanır.</p>
+
+        <h3>Migration</h3>
+        <div class="code"><pre><code class="language-go">//bracket:migration 20241203000000_create_users
+func CreateUsers(ctx context.Context, tx *database.Tx) error {
+	_, err := tx.Exec(ctx, "CREATE TABLE users (id INTEGER PRIMARY KEY)")
+	return err
+}</code></pre></div>
+        <p><code>database.NewMigrator(db).Up(ctx, Migrations)</code> yalnızca bekleyenleri uygular. Her migration kendi transaction'ında çalışır; hata veya panic kaydı da geri alır.</p>
+        <p><code>database.MigrateFromEnv</code>, <code>DATABASE_DRIVER</code>/<code>DATABASE_DSN</code>/<code>DATABASE_DIALECT</code> ile migration'ları çalıştırır; <code>bracket new</code> bunu <code>cmd/migrate</code> olarak üretir.</p>
+      </section>
+
+      <!-- ============ CONSOLE & SCHEDULER ============ -->
+      <section id="console">
+        <h2>Console &amp; Scheduler</h2>
+        <p>Komutlar ve zamanlanmış görevler yalnızca doc yorumlarında işaretlenir.</p>
+
+        <div class="code"><pre><code class="language-go">//bracket:command greet
+func Greet(ctx context.Context, args []string) error {
+	fmt.Println("merhaba", strings.Join(args, " "))
+	return nil
+}
+
+//bracket:schedule cleanup 0 3 * * *
+func Cleanup(ctx context.Context) error {
+	return store.Purge(ctx)
+}</code></pre></div>
+
+        <div class="code"><pre><code class="language-bash">go run ./examples/hello version
+go run ./examples/hello greet Ada</code></pre></div>
+
+        <ul>
+          <li><code>console.Run</code> ilk argümanı komut adı olarak çözer; bilinmeyen komut <code>UnknownCommandError</code> döner.</li>
+          <li>Scheduler beş alanlı cron ifadesini stdlib ile ayrıştırır; <code>*</code>, liste, aralık ve <code>/adım</code> desteklenir.</li>
+          <li>Framework scheduler'ı kendiliğinden başlatmaz; uygulama <code>Run</code> çağrısını kendi yaşam döngüsüne bağlar.</li>
+        </ul>
+      </section>
+
+      <!-- ============ AUTH & SESSION ============ -->
+      <section id="auth">
+        <h2>Auth &amp; Session</h2>
+        <p>Parola hashleme stdlib PBKDF2-HMAC-SHA256 ile yapılır. Her hash rastgele tuzlanır ve doğrulama sabit zamanlıdır.</p>
+
+        <div class="code"><pre><code class="language-go">hash, err := auth.Hash("parola")
+if err != nil {
+	return err
+}
+ok, err := auth.Verify("parola", hash)</code></pre></div>
+
+        <h3>İmzalı token'lar</h3>
+        <div class="code"><pre><code class="language-go">token, err := auth.SignToken(
+	map[string]any{"sub": "42", "purpose": "reset"},
+	secret,
+	15*time.Minute,
+)
+claims, err := auth.VerifyToken(token, secret)</code></pre></div>
+        <p>HMAC-SHA256 imzalı, süreli token'lar; <code>exp</code>/<code>iat</code> rezerve claim'lerdir. İmza sabit zamanlı doğrulanır; secret en az 32 rastgele bayt olmalıdır.</p>
+
+        <h3>İmzalı medya URL'leri</h3>
+        <div class="code"><pre><code class="language-go">signed, err := auth.SignURL(
+	"/media/ep1.mp4?quality=720",
+	secret,
+	15*time.Minute,
+)
+if err != nil {
+	return err
+}
+
+media := router.Group("/media", middleware.SignedURL(secret))
+media.Get("/{path...}", serveEpisode)</code></pre></div>
+        <p><code>SignURL</code> yola <code>exp</code> ve <code>sig</code> parametreleri ekler; mevcut query parametreleri korunur ve imzaya dahil edilir. İmza kaçışlanmış yol ile kanonik query string üzerindedir, fragment imzaya girmez. <code>ttl &lt;= 0</code> süresiz URL üretir. Eksik, kurcalanmış veya süresi dolmuş imzalar <code>403</code> döner; boş secret <code>500</code> üretir. <code>exp</code> ve <code>sig</code> parametre adları rezervedir.</p>
+
+        <h3>Politikalar</h3>
+        <div class="code"><pre><code class="language-go">//bracket:policy admin
+func AdminPolicy(ctx context.Context, user *auth.User) error {
+	if user == nil || user.ID == "" {
+		return auth.ErrUnauthenticated
+	}
+	if !user.HasRole("admin") {
+		return auth.ErrForbidden
+	}
+	return nil
+}</code></pre></div>
+
+        <h3>Session</h3>
+        <div class="code"><pre><code class="language-go">store := session.NewSQLStore(db)
+if err := store.Ensure(ctx); err != nil {
+	return err
+}
+manager := session.New(store,
+	session.WithCookieName("bracket_session"),
+	session.WithTTL(2*time.Hour),
+	session.WithSecure(true),
+)
+kernel.Use(manager.Middleware())</code></pre></div>
+
+        <div class="code"><pre><code class="language-go">s := session.From(c)
+s.Set("user_id", "42")
+if err := s.Save(c.Request.Context(), c.Writer); err != nil {
+	return err
+}</code></pre></div>
+
+        <h4>Flash mesajları</h4>
+        <div class="code"><pre><code class="language-go">session.From(c).Flash("status", "kaydedildi")
+
+// sonraki istekte
+if value, ok := session.From(c).GetFlash("status"); ok {
+	_ = value
+}</code></pre></div>
+        <p>Flash değerleri yalnızca bir sonraki isteğe taşınır; tüketilmeyenler düşer.</p>
+
+        <div class="callout warn">
+          <strong>Oturum sabitlemesi.</strong> Kimlik doğrulamasından sonra <code>s.Regenerate</code>, çıkışta
+          <code>s.Destroy</code> çağırın. Üretimde <code>WithSecure(true)</code> kullanın.
+        </div>
+      </section>
+
+      <!-- ============ GÖRÜNÜMLER ============ -->
+      <section id="gorunumler">
+        <h2>Görünümler</h2>
+        <p><code>html/template</code> üzerine kuruludur. Şablonlar <code>embed</code> ile binary'ye gömülür; çalışma zamanında disk taranmaz.</p>
+
+        <div class="code"><pre><code>views/
+  layout.html
+  home.html
+  users/show.html
+  partials/
+    footer.html</code></pre></div>
+
+        <div class="code"><pre><code class="language-go">//bracket:view home
+//bracket:view users/show</code></pre></div>
+
+        <p><code>bracket generate</code>, <code>views_gen.go</code> içinde <code>NewViews() (*view.Engine, error)</code> üretir. Layout <code>"layout"</code> adıyla yüklenir ve sayfa gövdesini şöyle basar:</p>
+        <div class="code"><pre><code class="language-html">&lt;main&gt;{{template "content" .}}&lt;/main&gt;
+{{template "partials/footer" .}}</code></pre></div>
+
+        <div class="code"><pre><code class="language-go">func Home(c *http.Context) error {
+	engine, err := NewViews()
+	if err != nil {
+		return err
+	}
+	return engine.Render(c, http.StatusOK, "home", map[string]string{
+		"Title":   "Ana sayfa",
+		"Message": "merhaba",
+	})
+}</code></pre></div>
+
+        <p><code>html/template</code> otomatik kaçışı açıktır. <code>Engine.Render</code> önce tampona yazar; şablon hatasında yanıt durumu ve gövdesi değişmez.</p>
+        <p>Özel şablon fonksiyonları için <code>NewViewsWith(view.WithFuncs(...))</code> kullanılır; <code>NewViews()</code> opciyonsuz sarmalayıcıdır.</p>
+        <div class="code"><pre><code class="language-go">engine, err := NewViewsWith(view.WithFuncs(template.FuncMap{
+	"upper": strings.ToUpper,
+}))</code></pre></div>
+      </section>
+
+      <!-- ============ ALTYAPI ============ -->
+      <section id="altyapi">
+        <h2>Altyapı Paketleri</h2>
+        <p>Beş modül de stdlib üzerine kuruludur; hiçbiri runtime reflection veya üçüncü taraf bağımlılık kullanmaz.</p>
+
+        <h3>Cache</h3>
+        <div class="code"><pre><code class="language-go">store := cache.NewMemoryStore()
+if err := cache.SetJSON(ctx, store, "user:42", profile, 15*time.Minute); err != nil {
+	return err
+}
+profile, ok, err := cache.GetJSON[Profile](ctx, store, "user:42")</code></pre></div>
+        <p><code>MemoryStore</code> geliştirme/test, <code>SQLStore</code> üretim içindir. <code>ttl &lt;= 0</code> süresiz yaşar.</p>
+        <p>Eşzamanlı ıskalamalarda tek yükleme için <code>cache.Loader</code> ve <code>GetOrLoad</code>:</p>
+        <div class="code"><pre><code class="language-go">loader := cache.NewLoader(store)
+profile, err := cache.GetOrLoad(ctx, loader, "user:42", 15*time.Minute,
+	func(ctx context.Context) (Profile, error) {
+		return loadProfile(ctx, 42)
+	})</code></pre></div>
+        <p>Hatalar cache'lenmez; cache yazma hatası isteği düşürmez. Aynı anahtar farklı tiple yüklenirse <code>ErrLoaderTypeMismatch</code> döner.</p>
+        <p>Önekle toplu silme: <code>cache.DeletePrefix(ctx, store, "user:42:")</code>. <code>MemoryStore</code> ve <code>SQLStore</code> destekler; jokerler literal eşleşir.</p>
+
+        <h3>Storage</h3>
+        <div class="code"><pre><code class="language-go">disk, err := storage.NewLocal("storage/app")
+if err != nil {
+	return err
+}
+defer disk.Close()
+
+if err := disk.Put(ctx, "avatars/42.png", data); err != nil {
+	return err
+}</code></pre></div>
+        <p><code>os.Root</code> kullanır; mutlak yol, <code>..</code>, ters eğik çizgi, NUL ve kök dışına çıkan sembolik bağlantılar reddedilir.</p>
+        <p>Medya servisi için <code>Stat</code> + <code>OpenSeeker</code>; <code>SendContent</code> ile Range/seek:</p>
+        <div class="code"><pre><code class="language-go">info, err := disk.Stat(ctx, "media/clip.mp4")
+if err != nil {
+	return err
+}
+file, err := disk.OpenSeeker(ctx, "media/clip.mp4")
+if err != nil {
+	return err
+}
+defer file.Close()
+return c.SendContent("clip.mp4", info.ModTime(), file)</code></pre></div>
+        <p><code>Disk</code> arayüzü değişmez; <code>Statter</code> ve <code>Seeker</code> opsiyonel arayüzlerdir.</p>
+
+        <h3>Mail</h3>
+        <div class="code"><pre><code class="language-go">transport, err := mail.NewSMTPMailer("smtp.example.com:587", "smtp.example.com",
+	mail.WithSMTPAuth(smtp.PlainAuth("", "user", "pass", "smtp.example.com")),
+	mail.WithSMTPTLS(&amp;tls.Config{ServerName: "smtp.example.com"}),
+)
+if err != nil {
+	return err
+}
+if err := transport.Send(ctx, message); err != nil {
+	return err
+}</code></pre></div>
+        <p>RFC 5322 uyumlu gövde üretir; başlık ve adres enjeksiyonu reddedilir, <code>Bcc</code> yalnızca SMTP zarfında görünür.</p>
+
+        <h3>Event</h3>
+        <div class="code"><pre><code class="language-go">//bracket:event user.registered
+type UserRegistered struct {
+	Email string
+}
+
+//bracket:listener user.registered
+func SendWelcome(ctx context.Context, event *UserRegistered) error {
+	return nil
+}</code></pre></div>
+        <p>Listener'lar kayıt sırasıyla çalışır; ilk hata akışı durdurur ve <code>*event.ListenerError</code> döner.</p>
+
+        <h3>Imaging</h3>
+        <div class="code"><pre><code class="language-go">data, err := file.Bytes(0)
+if err != nil {
+	return err
+}
+
+info, err := imaging.Detect(bytes.NewReader(data))
+if err != nil {
+	return err
+}
+
+thumb, err := imaging.Thumbnail(bytes.NewReader(data), 256, 256)
+if err != nil {
+	return err
+}
+
+jpegThumb, err := imaging.ThumbnailJPEG(bytes.NewReader(data), 256, 256, imaging.DefaultJPEGQuality)
+if err != nil {
+	return err
+}
+_ = info      // Width, Height, Format
+_ = thumb     // PNG bytes
+_ = jpegThumb // JPEG bytes</code></pre></div>
+        <p>En-boy oranı korunur, bilinear ölçekleme yapılır. <code>Thumbnail</code> PNG, <code>ThumbnailJPEG</code> JPEG döndürür; kalite <code>1-100</code> arasıdır ve <code>0</code> için 85 kullanılır. Saydam pikseller JPEG'de beyaz zemine yerleştirilir. 50 milyon piksel üstü görseller reddedilir; PNG/JPEG/GIF decoder'ları paket içinde kayıtlıdır.</p>
+
+        <h3>Queue</h3>
+        <div class="code"><pre><code class="language-go">jobs, err := queue.NewFile("var/queue")
+if err != nil {
+	return err
+}
+defer jobs.Close()
+
+id, err := jobs.Push(ctx, "mail.send", payload, 0)</code></pre></div>
+        <p><code>Reserve</code> hazır işi atomik olarak sahiplenir; başarılı iş silinir, hata <code>MaxAttempts</code> dolmadıkça yeniden kuyruğa alınır.</p>
+        <div class="code"><pre><code class="language-go">worker := &amp;queue.Worker{
+	Queue: jobs,
+	Handlers: map[string]queue.Handler{
+		"mail.send": func(ctx context.Context, payload []byte) error {
+			return send(ctx, payload)
+		},
+	},
+	MaxAttempts:     5,
+	RetryDelay:      time.Minute,      // 1m, 2m, 4m, ...
+	MaxRetryDelay:   30 * time.Minute, // tavan
+	Concurrency:     4,                // paralel iş
+	DeadLetterQueue: deadLetter,       // tükenen işler
+	DeadLetterName:  "mail.dead",
+}
+if err := worker.Work(ctx); err != nil {
+	return err
+}</code></pre></div>
+        <p>Backoff üsteldir ve <code>MaxRetryDelay</code> ile sınırlanır; <code>Backoff</code> ile özelleştirilebilir. Tükenen veya bilinmeyen işler <code>DeadLetterQueue</code>'ya taşınır, <code>Concurrency</code> ile işler paralel işlenir.</p>
+        <p>Uzun ömürlü worker için <code>worker.Run(ctx)</code> kullanın; boş kuyrukta <code>IdleDelay</code> bekleyip yeniden dener ve iptalde <code>ctx.Err()</code> döner.</p>
+
+        <h3>Zamanlanmış işler</h3>
+        <div class="code"><pre><code class="language-go">cron, err := queue.NewCron("cleanup", "0 3 * * *", payload)
+if err != nil {
+	return err
+}
+scheduled, err := scheduler.New(cron.Task(jobs))
+if err != nil {
+	return err
+}
+if err := scheduled.Run(ctx); err != nil {
+	return err
+}</code></pre></div>
+        <p><code>queue.Cron</code> işi cron zamanında kuyruğa atar; <code>PushIfDue</code> elle/tek seferlik çalıştırma içindir.</p>
+      </section>
+
+      <!-- ============ PAKETLER ============ -->
+      <section id="paketler">
+        <h2>Paketler</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Paket</th><th>Sorumluluk</th></tr></thead>
+            <tbody>
+              <tr><td><code>github.com/Toolifya/bracket/http</code></td><td>router, context, response, middleware, kernel, binding, sunucu, statik servis, path üretimi, yanıt/çerez</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/auth</code></td><td>PBKDF2 parola hashleme, imzalı token'lar ve URL'ler, <code>User</code>, politika çözümü</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/session</code></td><td>cookie-backed oturumlar, bellek ve SQL store'ları</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/cache</code></td><td>bellek ve SQL sürücülü TTL cache</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/storage</code></td><td><code>os.Root</code> tabanlı yerel disk ve <code>io/fs</code> uyumu</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/mail</code></td><td>RFC 5322 mesaj oluşturma, memory ve SMTP sürücüleri</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/event</code></td><td>tipli listener dispatcher'ı</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/queue</code></td><td>dosya ve SQL sürücülü iş kuyruğu, worker</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/imaging</code></td><td>standart kütüphane ile boyut tespiti, PNG/JPEG küçük resim</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/metrics</code></td><td>Prometheus uyumlu HTTP metrik registry'si</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/tracing</code></td><td>W3C traceparent ayrıştırma ve context span taşıma</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/websocket</code></td><td>RFC 6455 sunucu tarafı WebSocket (handshake, frame, ping/pong, close)</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/view</code></td><td>embed edilmiş şablonlar, layout/partial sözleşmesi</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/console</code></td><td>komut arayüzü, registry çözümü ve yürütme</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/scheduler</code></td><td>cron ayrıştırma, görev doğrulama ve zamanlayıcı</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/database</code></td><td>bağlantı yönetimi, SQL builder'ları, migration runner</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/middleware</code></td><td>Logger, RequestID, SecureHeaders, CSRF, RateLimiter, BodyLimit, SignedURL, CORS</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/internal/*</code></td><td>annotation ayrıştırma ve kod üretimi</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ SÜRÜMLEME ============ -->
+      <section id="surumleme">
+        <h2>Sürümleme &amp; Yol Haritası</h2>
+        <p><code>v1.0.0</code> itibarıyla dışa açık paketlerin ve üretilen kodun sözleşmeleri dondurulmuştur. Sürümleme SemVer ile yürütülür.</p>
+
+        <ul>
+          <li><strong>major</strong> — geriye dönük uyumsuz API değişikliği.</li>
+          <li><strong>minor</strong> — geriye dönük uyumlu yeni yetenek ve API eklemeleri.</li>
+          <li><strong>patch</strong> — hata ve güvenlik düzeltmeleri; API imzası değişmez.</li>
+        </ul>
+
+        <p><code>internal/codegen/testdata/generated_api.txt</code>, üretilen dışa açık sözleşmenin anlık görüntüsüdür. Bilinçsiz değişiklik testi kırar:</p>
+        <div class="code"><pre><code class="language-bash">UPDATE_GENERATED_API=1 go test ./internal/codegen \
+  -run TestGeneratedAPIBackwardCompatibility -count=1</code></pre></div>
+
+        <h3>Yol haritası</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Sürüm</th><th>Durum</th><th>Kapsam</th></tr></thead>
+            <tbody>
+              <tr><td>v1.0.0</td><td>✅</td><td>ilk kamuya açık sürüm: HTTP çekirdeği, derleme zamanı üretim, auth/session, DB/migration, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, görsel işleme, metrik/tracing ve CLI</td></tr>
+              <tr><td>Sonraki</td><td>—</td><td>geriye uyumlu özellikler ve düzeltmeler; kırıcı değişiklikler yalnızca major sürümde</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>İlk kamu sürümü öncesi iç kilometre taşları <a href="https://github.com/Toolifya/bracket/blob/HEAD/docs/internal-changelog.md">docs/internal-changelog.md</a> ve <a href="https://github.com/Toolifya/bracket/blob/HEAD/DESIGN.md">DESIGN.md</a> içinde korunur.</p>
+
+        <div class="callout tip">
+          <strong>Geliştirme.</strong> <code>go test ./...</code> · <code>go vet ./...</code> ·
+          <code>go generate ./examples/hello</code>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <a class="brand" href="#giris">
+          <span class="brand-mark">{</span>
+          <span class="brand-name">bracket</span>
+          <span class="brand-mark">}</span>
+        </a>
+        <span>v1.0.0 · yalnızca Go standart kütüphanesi · derleme zamanı odaklı</span>
+        <span class="footer-links">
+          <a href="https://github.com/Toolifya/bracket">GitHub</a> ·
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/CONTRIBUTING.md">Katkı</a> ·
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/SECURITY.md">Güvenlik</a> ·
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/LICENSE">MIT Lisansı</a>
+        </span>
+      </footer>
+    </main>
+  </div>
+
+  <button class="to-top" id="toTop" type="button" aria-label="Yukarı çık">↑</button>
+</body>
+</html>

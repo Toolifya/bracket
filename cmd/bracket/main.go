@@ -1,0 +1,72 @@
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+
+	"github.com/Toolifya/bracket"
+)
+
+func main() {
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+}
+
+func run(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		printUsage(stdout)
+		return 0
+	}
+
+	switch args[0] {
+	case "generate":
+		return runGenerate(args[1:], stdout, stderr)
+	case "new":
+		return runNew(args[1:], stdout, stderr)
+	case "serve":
+		return runServe(args[1:], stdout, stderr)
+	case "version", "--version", "-v":
+		fmt.Fprintf(stdout, "bracket %s\n", bracket.Version)
+		return 0
+	case "help", "--help", "-h":
+		printUsage(stdout)
+		return 0
+	default:
+		fmt.Fprintf(stderr, "bracket: unknown command %q\n\n", args[0])
+		printUsage(stderr)
+		return 2
+	}
+}
+
+func printUsage(w io.Writer) {
+	fmt.Fprint(w, `bracket - compile-time framework for Go
+
+usage:
+  bracket generate [-check] [dir] generate routes, container, validation, migrations, commands, schedules, policies and views
+  bracket new [-module path] [-replace dir] <dir>
+                                    create a minimal runnable project
+  bracket serve [-addr host:port] [-generate] [dir]
+                                    run "go run ." in a project
+  bracket version                   print the framework version
+  bracket help                      show this help
+
+annotations:
+  //bracket:route METHOD /path -> handler [middleware...]
+  //bracket:provide                          (on a constructor function)
+  //bracket:inject                           (on a struct)
+  //bracket:config                           (on a struct with env tags)
+  //bracket:migration NAME (on a migration function)
+  //bracket:command NAME (on a command function)
+  //bracket:schedule NAME CRON (on a scheduled task function)
+  //bracket:policy NAME (on an authorization function)
+  //bracket:view NAME (renders views/NAME.html inside views/layout.html)
+  validate:"required,min=2,email"            (on request struct fields)
+
+example:
+  //bracket:route GET /users/{id} -> users.Show
+  //bracket:route POST /users -> users.Create requireJSON
+
+  //bracket:provide
+  func NewUserRepository(logger *slog.Logger) *UserRepository
+`)
+}

@@ -1,0 +1,18 @@
+# Build artifacts
+/bracket
+/.tmpcache/
+/bin/
+*.test
+*.out
+coverage.*
+/benchmarks/loadtest/dist/
+/benchmarks/loadtest/results.txt
+
+# Editor and OS noise
+.DS_Store
+.idea/
+.vscode/
+*.prof
+*.coverprofile
+/coverage.html
+*.log

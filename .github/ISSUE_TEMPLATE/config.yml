@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security report
+    url: https://github.com/Toolifya/bracket/security/policy
+    about: Report vulnerabilities privately; do not open a public issue.
+  - name: Documentation
+    url: https://github.com/Toolifya/bracket#readme
+    about: Read the README and DESIGN documents before opening an issue.
