@@ -120,6 +120,15 @@ func AsError(err error) *Error {
 			Err:     err,
 		}
 	}
+	var problem *Problem
+	if errors.As(err, &problem) {
+		clone := *problem
+		clone.Status = normalizeProblemStatus(clone.Status)
+		if clone.Title == "" {
+			clone.Title = stdhttp.StatusText(clone.Status)
+		}
+		return &Error{Status: clone.Status, Message: clone.Title, Err: err}
+	}
 	var target *Error
 	if errors.As(err, &target) {
 		clone := *target

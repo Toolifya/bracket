@@ -530,6 +530,13 @@ func Search(c *http.Context) error {
 }</code></pre></div>
         </div>
 
+        <div class="callout tip">
+          <strong>Problem Details (RFC 9457).</strong>
+          <p><code>kernel.SetErrorHandler(http.ProblemHandler)</code> ile hatalar <code>application/problem+json</code> olarak yazılır; doğrulama hataları <code>errors</code> üyesine eklenir.</p>
+          <div class="code"><pre><code class="language-go">return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
+	WithExtension("code", "media_locked")</code></pre></div>
+        </div>
+
         <h3>Dosya yükleme</h3>
         <p>Multipart metin alanları <code>BindForm</code> ile bağlanır; yüklenen dosyalar <code>FormFile</code> ve <code>FormFiles</code> ile okunur.</p>
         <div class="code"><pre><code class="language-go">func Upload(c *http.Context) error {

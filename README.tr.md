@@ -307,6 +307,22 @@ func Progress(c *http.Context) error {
 - `EventStream` eşzamanlı yazıma uygundur; uzun döngülerde `c.Request.Context().Done()` kanalını da izleyin. `Compress` SSE yanıtlarını sıkıştırmaz.
 - Yeniden bağlanan istemci son olay kimliğini `Last-Event-ID` başlığıyla gönderir; `c.Request.Header.Get("Last-Event-ID")` ile okuyup kaldığınız yerden devam edebilirsiniz.
 
+### Problem Details
+
+`http.ProblemHandler` hataları RFC 9457 uyumlu `application/problem+json` olarak yazar:
+
+```go
+kernel.SetErrorHandler(http.ProblemHandler)
+
+return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
+	WithExtension("code", "media_locked")
+```
+
+- `Problem` alanları: `type`, `title`, `status`, `detail`, `instance`; `WithExtension` ek üyeler ekler.
+- Doğrulama hataları `errors` alanında alan→mesaj haritası olarak yer alır.
+- 5xx yanıtlarında iç hata ayrıntısı istemciye sızdırılmaz; `WithError` yalnızca hata zinciri/log içindir.
+- Varsayılan `{"error": ...}` gövdesi değişmez; problem formatı isteğe bağlıdır.
+
 ### WebSocket
 
 `github.com/Toolifya/bracket/websocket` RFC 6455 sunucu tarafını yalnızca standart kütüphaneyle uygular:

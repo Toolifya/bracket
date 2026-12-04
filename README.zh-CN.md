@@ -10,7 +10,7 @@ Bracket 是一个受 Laravel 启发、**零依赖、面向编译期**的 Go Web 
 
 ## 特性
 
-- **HTTP 核心：** 静态路由、`{id}`、`{path...}`、路由组、中间件、Cookie、静态文件、Range、SSE 和 WebSocket。
+- **HTTP 核心：** 静态路由、`{id}`、`{path...}`、路由组、中间件、Cookie、静态文件、Range、SSE、WebSocket 和 RFC 9457 Problem Details。
 - **编译期生成：** `routes_gen.go`、`urls_gen.go`、`container_gen.go`、验证、表单绑定、迁移、命令、计划任务、策略、视图和事件。
 - **绑定与验证：** JSON、表单、查询参数、multipart 上传和生成的验证规则。
 - **认证与会话：** PBKDF2 密码、签名令牌/URL、角色、策略、内存/SQL 会话和 Flash 消息。

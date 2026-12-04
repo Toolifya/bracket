@@ -665,6 +665,18 @@ Yapılandırılmış doğrulama hataları `422` ve `fields` haritası ekler:
 
 Bilinmeyen hatalar `500` olur ve ayrıntıları istemciye gönderilmez. İç hata zinciri `slog` ile kaydedilir.
 
+İsteğe bağlı RFC 9457 problem details:
+
+```go
+kernel.SetErrorHandler(http.ProblemHandler)
+return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
+	WithExtension("code", "media_locked")
+```
+
+- `Problem` alanları `type`, `title`, `status`, `detail` ve `instance`; `WithExtension` ek üyeler ekler. `WithError` yalnızca hata zinciri/log içindir.
+- `ProblemHandler` `application/problem+json` yazar. Doğrulama hataları `errors` üyesinde alan→mesaj haritası olarak yer alır.
+- 5xx yanıtlarında iç hata ayrıntısı istemciye taşınmaz; varsayılan `{"error": ...}` gövdesi değişmez.
+
 ## 6. Dosya ve İsimlendirme Kuralları
 
 - Paket adları kısa, tekil ve küçük harftir.
@@ -1115,6 +1127,7 @@ Beş modül de stdlib üzerine kuruludur; hiçbiri runtime reflection veya üç�
 - URL imza testleri yol/query korumasını, query ve yol kurcalamasını, yanlış secret'ı, süre aşımını, süresiz URL'leri, mevcut parametrelerin korunmasını, fragment'in imzaya girmemesini ve mutlak hedefleri kapsar.
 - `SignedURL` testleri geçerli imzayı, eksik/kurcalanmış/süresi dolmuş imzayı, süresiz URL'yi, boş secret'ı ve nil context'i kapsar; örnek testi `/sign` → `/media/{path...}` akışını doğrular.
 - Timeout testleri deadline eklenmesini, `DeadlineExceeded` → `504` eşlemesini, devre dışı bırakmayı ve nil context'i; sayfalama testleri normalizasyon, offset/limit ve `Paginate` SQL'ini kapsar.
+- `Problem` testleri `ProblemHandler` alanlarını, doğrulama `errors` üyesini, özel `Problem`/extension değerlerini, bilinmeyen hata sızıntısını, `AsError` eşlemesini, nil context ve yazılmış yanıtı kapsar.
 - `ClientIP` testleri güvenilmeyen eşte başlık yoksaymayı, güvenilir zincirde sağdan sola çözümlemeyi, tümü güvenilir zinciri, IPv4/IPv6/port/tırnak normalizasyonunu, özel başlığı, yapılandırma hatalarını, nil context ve `ClientIPKey` entegrasyonunu kapsar.
 - `BodyLimit` testleri tam sınırda okumayı, `Content-Length` aşımını, chunked/yanlış bildirilmiş uzunluğu, `BindJSON` ile `413` eşlemesini, devre dışı bırakmayı, gövdesiz isteği, `Close` devrini ve nil context'i kapsar.
 - Cache loader testleri cache hit, single-flight, hata sonrası retry, bekleyen iptal, tip uyuşmazlığı ve doğrulama hatalarını kapsar.

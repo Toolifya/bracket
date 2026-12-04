@@ -21,6 +21,7 @@ Bracket'in ilk kamuya açık sürümü. MIT lisanslı, sıfır bağımlılıklı
 - Çerez yardımcıları, statik dosya servisi, güvenli sunucu zaman aşımları ve graceful shutdown.
 - Server-Sent Events (`Context.EventStream`) ve RFC 6455 sunucu tarafı WebSocket (`github.com/Toolifya/bracket/websocket`).
 - İstek gövdesi sınırları, güvenli statik servis ve `http.ResponseWriter.Hijack`.
+- RFC 9457 uyumlu Problem Details: `http.Problem`, `http.ProblemHandler`, `http.NewProblem`, extension üyeleri ve doğrulama hataları için `errors` alanı.
 
 ### Binding ve doğrulama
 

@@ -112,6 +112,22 @@ ip := middleware.ClientIPFrom(c)
 
 Forwarding headers are ignored unless the immediate peer is a configured trusted proxy. The chain is walked from right to left and the first untrusted address is used. `ClientIPKey` returns the resolved address automatically, so `RateLimiter` uses the real client behind a proxy.
 
+### Problem details
+
+`http.ProblemHandler` writes RFC 9457 `application/problem+json` errors:
+
+```go
+kernel.SetErrorHandler(http.ProblemHandler)
+
+return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
+	WithExtension("code", "media_locked")
+```
+
+- Fields: `type`, `title`, `status`, `detail`, `instance`; `WithExtension` adds members.
+- Validation errors are exposed in the `errors` member.
+- 5xx responses never include internal error details; `WithError` only feeds the error chain/logs.
+- The default `{"error": ...}` envelope remains unchanged; problem details are opt-in.
+
 ## Requirements
 
 Go **1.24 or newer**.
