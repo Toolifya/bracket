@@ -34,9 +34,11 @@ temporarily or permanently ban contributors for behavior that violates this
 code. Enforcement decisions should be proportionate and explained when
 possible.
 
-Report concerns privately to **yigitdevran67@gmail.com**. Reports will be
-reviewed confidentially and in good faith. Maintainers with a conflict of
-interest should step aside from the decision.
+Report concerns privately to the maintainers through GitHub. For sensitive
+reports, use the repository's private security advisory flow or contact a
+maintainer directly through their GitHub profile. Reports will be reviewed
+confidentially and in good faith. Maintainers with a conflict of interest
+should step aside from the decision.
 
 ## Attribution
 
@@ -46,7 +48,8 @@ This code is inspired by the Contributor Covenant, version 2.1.
 
 Bracket topluluğunda saygılı, yapıcı ve kapsayıcı davranış beklenir. Taciz,
 ayrımcılık, kişisel saldırı, tehdit ve özel bilgi paylaşımı kabul edilmez.
-İhlalleri **yigitdevran67@gmail.com** adresine özel olarak bildirebilirsiniz;
-bildirimler gizlilik içinde değerlendirilir. Bakımcılar ihlal durumunda yorum
-silmek, issue/PR kapatmak veya katkıyı geçici ya da kalıcı olarak durdurmak gibi
-önlemler alabilir.
+İhlalleri GitHub üzerinden bakımcılara özel olarak bildirebilirsiniz. Hassas
+bildirimler için deponun özel güvenlik bildirimi akışını veya bir bakımcının
+GitHub profilini kullanın. Bildirimler gizlilik içinde değerlendirilir.
+Bakımcılar ihlal durumunda yorum silmek, issue/PR kapatmak veya katkıyı geçici
+ya da kalıcı olarak durdurmak gibi önlemler alabilir.

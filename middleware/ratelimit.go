@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"math"
-	"net"
 	stdhttp "net/http"
 	"strconv"
 	"time"
@@ -91,17 +90,11 @@ func NewRateLimiterWithStore(config RateLimitConfig, store RateLimitStore) (*Rat
 	}, nil
 }
 
-// ClientIPKey returns the host from RemoteAddr without trusting
-// X-Forwarded-For. Configure a trusted proxy-aware Key when deployed behind
-// a reverse proxy.
+// ClientIPKey returns the address resolved by ClientIP. Without ClientIP it
+// falls back to RemoteAddr and does not trust forwarding headers. Use
+// ClientIP with explicit trusted proxies when deployed behind a reverse proxy.
 func ClientIPKey(c *http.Context) string {
-	if c == nil || c.Request == nil {
-		return ""
-	}
-	if host, _, err := net.SplitHostPort(c.Request.RemoteAddr); err == nil && host != "" {
-		return host
-	}
-	return c.Request.RemoteAddr
+	return ClientIPFrom(c)
 }
 
 // Allow records one request for key. It returns whether the request is

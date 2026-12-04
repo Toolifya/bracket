@@ -4,6 +4,16 @@ Tamamen statik; harici bağımlılık veya build adımı yoktur.
 
 Kaynak ve katkı: [github.com/Toolifya/bracket](https://github.com/Toolifya/bracket). Lisans: [MIT](../LICENSE).
 
+## Dil / Language
+
+- [English](../README.md)
+- [Türkçe](../README.tr.md)
+- [Deutsch](../README.de.md)
+- [Español](../README.es.md)
+- [Français](../README.fr.md)
+- [日本語](../README.ja.md)
+- [简体中文](../README.zh-CN.md)
+
 ## Görüntüleme
 
 Doğrudan `docs/index.html` dosyasını tarayıcıda açabilirsiniz. Yerel bir sunucu ile açmak daha sağlıklıdır:
@@ -32,4 +42,4 @@ docs/
 - Mobilde açılır menü (scrim + `Esc` ile kapanır), okuma ilerleme çubuğu ve yukarı çık düğmesi.
 - Yazdırma stilleri ve `prefers-reduced-motion` desteği.
 
-İçerik `README.md`, `DESIGN.md` ve `CHANGELOG.md` ile `v1.0.0` davranışına göre hazırlanmıştır.
+İçerik `README.md`, `DESIGN.md` ve `CHANGELOG.md` ile `v1.1.0` davranışına göre hazırlanmıştır.

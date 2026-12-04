@@ -8,22 +8,26 @@ but no long-term support is promised.
 
 | Version | Supported |
 | --- | --- |
-| `1.0.x` | ✅ |
+| `1.1.x` | ✅ |
 | Older `1.x` | Best effort |
 
 ## Reporting a vulnerability
 
 Please do **not** open a public GitHub issue for security problems.
 
-Report privately to **yigitdevran67@gmail.com** with:
+Report privately through GitHub Security Advisories:
+
+<https://github.com/Toolifya/bracket/security/advisories/new>
+
+Include:
 
 - A short description and impact.
 - Steps to reproduce or a minimal proof of concept.
 - Affected version or commit.
 - Any suggested fix or mitigation.
 
-You can also use GitHub's private security advisory flow if it is enabled for
-`Toolifya/bracket`.
+If private advisories are unavailable, open a minimal public issue asking a
+maintainer to contact you, without disclosing vulnerability details.
 
 ## Our process
 
@@ -53,7 +57,8 @@ Out of scope:
 ## Güvenlik açığı bildirimi
 
 Güvenlik açıklarını genel GitHub issue'su olarak açmayın. Lütfen yukarıdaki
-e-posta adresine özel olarak bildirin. Raporunuzda etkilenen sürümü, tekrar
-üretme adımlarını ve olası etkiyi belirtin. Bildirimi aldıktan sonra 72 saat
-içinde dönüş yapmayı, düzeltmeyi koordine etmeyi ve kritik sorunlar için
-mümkün olan en kısa sürede yeni sürüm yayınlamayı hedefliyoruz.
+GitHub Security Advisories bağlantısını kullanarak özel olarak bildirin.
+Raporunuzda etkilenen sürümü, tekrar üretme adımlarını ve olası etkiyi belirtin.
+Bildirimi aldıktan sonra 72 saat içinde dönüş yapmayı, düzeltmeyi koordine
+etmeyi ve kritik sorunlar için mümkün olan en kısa sürede yeni sürüm
+yayınlamayı hedefliyoruz.

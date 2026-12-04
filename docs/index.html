@@ -17,7 +17,7 @@
       <span class="brand-mark">{</span>
       <span class="brand-name">bracket</span>
       <span class="brand-mark">}</span>
-      <span class="version-badge">v1.0.0</span>
+      <span class="version-badge">v1.1.0</span>
     </a>
     <div class="topbar-actions">
       <label class="search">
@@ -72,7 +72,7 @@
         </p>
         <p class="hero-lead">
           <strong>English:</strong> Bracket is a zero-dependency, compile-time-oriented Go web framework.
-          <a href="https://github.com/Toolifya/bracket#english-overview">Read the English overview</a>.
+          <a href="https://github.com/Toolifya/bracket">Read the English overview</a>.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#hizli-baslangic">Hızlı başla →</a>
@@ -82,7 +82,7 @@
           <span class="pill">stdlib only</span>
           <span class="pill">no reflection</span>
           <span class="pill">Go 1.24+</span>
-          <span class="pill">v1.0.0</span>
+          <span class="pill">v1.1.0</span>
         </div>
 
         <div class="feature-grid">
@@ -277,6 +277,7 @@ kernel.Use(
             <tbody>
               <tr><td><code>Logger</code></td><td>Metot, yol, durum, süre ve <code>request_id</code> loglar.</td></tr>
               <tr><td><code>RequestID</code></td><td>Geçerli <code>X-Request-ID</code>'yi korur, yoksa üretir.</td></tr>
+              <tr><td><code>ClientIP</code></td><td>Güvenilir proxy zincirinden gerçek istemci IP'sini çözer; başlıkları yalnızca doğrudan eş güvenilirse okur.</td></tr>
               <tr><td><code>SecureHeaders</code></td><td>Katı CSP, <code>nosniff</code>, <code>DENY</code>, <code>no-referrer</code>.</td></tr>
               <tr><td><code>CSRF</code></td><td>Oturuma bağlı senkronizasyon token'ı doğrular.</td></tr>
               <tr><td><code>RateLimiter</code></td><td>Sabit pencereli hız sınırı; bellek veya paylaşılan SQL store; <code>429</code> + <code>Retry-After</code>.</td></tr>
@@ -288,6 +289,8 @@ kernel.Use(
             </tbody>
           </table>
         </div>
+
+        <p><code>ClientIP</code> yalnızca doğrudan eş <code>TrustedProxies</code> içindeyse <code>X-Forwarded-For</code> okur; zinciri sağdan sola çözerek ilk güvenilmeyen adresi seçer. Sonuç <code>ClientIPFrom</code> ile okunur ve <code>RateLimiter</code> tarafından otomatik kullanılır.</p>
 
         <div class="callout warn">
           <strong>Sıralama önemli.</strong> <code>RequestID</code> en dışta olmalı; <code>BodyLimit</code> gövde okuyan middleware'lerden önce gelmeli; CORS preflight'ı oturum/CSRF'den
@@ -907,7 +910,7 @@ if err := scheduled.Run(ctx); err != nil {
               <tr><td><code>github.com/Toolifya/bracket/console</code></td><td>komut arayüzü, registry çözümü ve yürütme</td></tr>
               <tr><td><code>github.com/Toolifya/bracket/scheduler</code></td><td>cron ayrıştırma, görev doğrulama ve zamanlayıcı</td></tr>
               <tr><td><code>github.com/Toolifya/bracket/database</code></td><td>bağlantı yönetimi, SQL builder'ları, migration runner</td></tr>
-              <tr><td><code>github.com/Toolifya/bracket/middleware</code></td><td>Logger, RequestID, SecureHeaders, CSRF, RateLimiter, BodyLimit, SignedURL, CORS</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/middleware</code></td><td>Logger, RequestID, ClientIP, SecureHeaders, CSRF, RateLimiter, BodyLimit, SignedURL, CORS</td></tr>
               <tr><td><code>github.com/Toolifya/bracket/internal/*</code></td><td>annotation ayrıştırma ve kod üretimi</td></tr>
             </tbody>
           </table>
@@ -935,6 +938,7 @@ if err := scheduled.Run(ctx); err != nil {
             <thead><tr><th>Sürüm</th><th>Durum</th><th>Kapsam</th></tr></thead>
             <tbody>
               <tr><td>v1.0.0</td><td>✅</td><td>ilk kamuya açık sürüm: HTTP çekirdeği, derleme zamanı üretim, auth/session, DB/migration, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, görsel işleme, metrik/tracing ve CLI</td></tr>
+              <tr><td>v1.1.0</td><td>✅</td><td>güvenilir proxy desteğiyle ClientIP middleware'i ve RateLimiter entegrasyonu</td></tr>
               <tr><td>Sonraki</td><td>—</td><td>geriye uyumlu özellikler ve düzeltmeler; kırıcı değişiklikler yalnızca major sürümde</td></tr>
             </tbody>
           </table>
@@ -954,7 +958,16 @@ if err := scheduled.Run(ctx); err != nil {
           <span class="brand-name">bracket</span>
           <span class="brand-mark">}</span>
         </a>
-        <span>v1.0.0 · yalnızca Go standart kütüphanesi · derleme zamanı odaklı</span>
+        <span>v1.1.0 · yalnızca Go standart kütüphanesi · derleme zamanı odaklı</span>
+        <span class="footer-links">
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/README.md">EN</a> ·
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/README.tr.md">TR</a> ·
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/README.de.md">DE</a> ·
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/README.es.md">ES</a> ·
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/README.fr.md">FR</a> ·
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/README.ja.md">JA</a> ·
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/README.zh-CN.md">ZH</a>
+        </span>
         <span class="footer-links">
           <a href="https://github.com/Toolifya/bracket">GitHub</a> ·
           <a href="https://github.com/Toolifya/bracket/blob/HEAD/CONTRIBUTING.md">Katkı</a> ·

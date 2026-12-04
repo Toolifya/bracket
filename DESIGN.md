@@ -161,6 +161,8 @@ Container bir service locator değildir; alanlar yalnızca uygulama başlangıc�
 
 `Compress`, `Accept-Encoding` başlığını `q` değerleri ve `*` ile ayrıştırıp sunucu tercih sırasına göre bir `Compressor` seçer. Yerleşik `Gzip` ve `Deflate` codec'leri writer'ları `sync.Pool` ile yeniden kullanır (istek başına ~1 MB ayırmak yerine); uygulama Brotli gibi bir encoder'ı `Compressor`/`CompressedWriter` adaptörüyle bağlayabilir ve framework bağımlılıksız kalır. Metin/JSON/JS/XML/SVG sıkıştırılır; ikili içerik, Range, `HEAD`, `204/304`, SSE ve zaten kodlanmış yanıtlar atlanır. `Content-Length` kaldırılır, `Vary: Accept-Encoding` eklenir. Encoder `Context.OnFinish` ile, hata/panic yönetiminden sonra kapatılır.
 
+`ClientIP`, güvenilir proxy listesine göre istemci adresini çözer. `X-Forwarded-For` (veya özel başlık) yalnızca doğrudan eş güvenilir bir proxy ise okunur; zincir sağdan sola yürünür ve ilk güvenilmeyen adres seçilir. IPv4, IPv6, port ve tırnaklı değerler normalize edilir. Sonuç `ClientIPFrom` ile okunur; `ClientIPKey` bu değeri otomatik kullandığı için `RateLimiter` ters proxy arkasında doğru anahtarla çalışır.
+
 `RateLimiter` bir `RateLimitStore` üzerinde çalışır. `MemoryRateLimitStore` süreç içi varsayılandır; `SQLRateLimitStore` sabit `rate_limits(bucket, hits, reset_at)` tablosuyla birden fazla sürecin aynı sınırı paylaşmasını sağlar. `NewRateLimiterWithStore` özel store bağlar; `AllowContext` store hatasını çağırana iletir.
 
 `BodyLimit` istek gövdesine bayt cinsinden üst sınır koyar. `Content-Length` sınırı aşıyorsa handler çalışmadan `ErrBodyTooLarge` döner; bilinmeyen veya yanlış bildirilmiş uzunluklarda gövde okuyucusu sınırı aşan ilk baytta aynı hatayı üretir. Böylece `Content-Length` yalanına güvenilmez. Sınır tam baytında gövde EOF'a ulaşır; fazladan bayt için okuma reddedilir. `BindJSON` ve `BindForm` kendi varsayılan sınırlarını korur; `BodyLimit` onların yerine geçmez, üstlerine ek bir güvenlik katmanı koyar.
@@ -680,6 +682,13 @@ Bilinmeyen hatalar `500` olur ve ayrıntıları istemciye gönderilmez. İç hat
 - Auth/session, SQL builder ve migration, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, imaging, metrics/tracing ve CLI.
 - İlk kamu sürümü öncesi iç kilometre taşları aşağıda kronolojik olarak korunur; bu numaralar yayınlanmış bağımsız sürümler değildir.
 
+### v1.1.0 — Güvenilir proxy desteği (tamamlandı)
+
+- `middleware.ClientIP` / `ClientIPConfig`: güvenilir proxy CIDR/IP listesi, özel forwarding başlığı, IPv4/IPv6/port normalizasyonu.
+- Yalnızca doğrudan eş güvenilirse forwarding başlığı okunur; zincir sağdan sola değerlendirilir. Boş `TrustedProxies` başlıkları tamamen yok sayar.
+- `ClientIPFrom` ve `ClientIPKey` entegrasyonu; `RateLimiter` çözülen istemci adresini otomatik kullanır.
+- README dosyaları yedi dile ayrıldı; güvenlik/davranış belgelerindeki kişisel iletişim bilgileri kaldırıldı.
+
 ### v0.2 — Container ve Config (tamamlandı)
 
 Hedef: runtime reflection'sız bağımlılık çözümü ve ortam değişkenlerinden tipli config.
@@ -851,7 +860,7 @@ Beş modül de stdlib üzerine kuruludur; hiçbiri runtime reflection veya üç�
 #### RateLimiter
 
 - `middleware.NewRateLimiter(RateLimitConfig)` pozitif `Limit` ve `Window` ile en fazla `MaxEntries` (varsayılan 10.000) anahtar tutar. Sabit pencereli sayaçlar mutex altında güncellenir; süresi dolan girişler pencere dolunca temizlenir.
-- Varsayılan anahtar `ClientIPKey`'dir ve yalnızca `RemoteAddr` kullanır; `X-Forwarded-For` güvenilmez. Ters proxy arkasında uygulama güvenilir bir `Key` işlevi sağlamalıdır.
+- Varsayılan anahtar `ClientIPKey`'dir. `ClientIP` middleware'i yoksa yalnızca `RemoteAddr` kullanır ve `X-Forwarded-For`'a güvenmez; `ClientIP` eklendiğinde çözülen adresi otomatik kullanır.
 - Her isteğe `X-RateLimit-Limit` ve `X-RateLimit-Remaining` yazılır. Sınır aşımı `429`, `Retry-After` ve `*http.Error` üretir. Kapasite dolduğunda yeni anahtarlar reddedilir; bu tasarım bellek kullanımını sınırlar ancak dağıtık sayaç sağlamaz.
 - `examples/hello`, `RequestID` ve `SecureHeaders`'ı gerçek kernel zincirinde kullanır; testte `X-Request-ID` ve `X-Content-Type-Options` doğrulanır.
 
@@ -1110,6 +1119,7 @@ Beş modül de stdlib üzerine kuruludur; hiçbiri runtime reflection veya üç�
 - URL imza testleri yol/query korumasını, query ve yol kurcalamasını, yanlış secret'ı, süre aşımını, süresiz URL'leri, mevcut parametrelerin korunmasını, fragment'in imzaya girmemesini ve mutlak hedefleri kapsar.
 - `SignedURL` testleri geçerli imzayı, eksik/kurcalanmış/süresi dolmuş imzayı, süresiz URL'yi, boş secret'ı ve nil context'i kapsar; örnek testi `/sign` → `/media/{path...}` akışını doğrular.
 - Timeout testleri deadline eklenmesini, `DeadlineExceeded` → `504` eşlemesini, devre dışı bırakmayı ve nil context'i; sayfalama testleri normalizasyon, offset/limit ve `Paginate` SQL'ini kapsar.
+- `ClientIP` testleri güvenilmeyen eşte başlık yoksaymayı, güvenilir zincirde sağdan sola çözümlemeyi, tümü güvenilir zinciri, IPv4/IPv6/port/tırnak normalizasyonunu, özel başlığı, yapılandırma hatalarını, nil context ve `ClientIPKey` entegrasyonunu kapsar.
 - `BodyLimit` testleri tam sınırda okumayı, `Content-Length` aşımını, chunked/yanlış bildirilmiş uzunluğu, `BindJSON` ile `413` eşlemesini, devre dışı bırakmayı, gövdesiz isteği, `Close` devrini ve nil context'i kapsar.
 - Cache loader testleri cache hit, single-flight, hata sonrası retry, bekleyen iptal, tip uyuşmazlığı ve doğrulama hatalarını kapsar.
 - View generator testleri `NewViews`/`NewViewsWith` imzalarını ve `NewViewsWith` rezerve ad denetimini kapsar.
@@ -1134,6 +1144,7 @@ Beş modül de stdlib üzerine kuruludur; hiçbiri runtime reflection veya üç�
 - Config yalnızca ortam değişkenlerinden okunur; dosya tabanlı config desteklenmez.
 - Validation skaler, slice, map, pointer ve iç içe struct alanlarını kapsar; map değerlerinin içi ve interface alanlar yalnızca alan düzeyi kurallarla (`required`, `len` vb.) denetlenir.
 - Form binding `application/x-www-form-urlencoded` ve `multipart/form-data` metin alanlarını, pointer ve slice alanlarını kapsar; iç içe struct, map, interface ve dizi alanları desteklenmez. Yüklenen dosyalar `FormFile`/`FormFiles` ile ayrıca okunur.
+- `ClientIP` yalnızca yapılandırılmış güvenilir proxy sınırına güvenir; proxy zincirinin doğruluğu altyapıya aittir. Tüm zincir güvenilirse en soldaki adres seçilir ve `X-Forwarded-For` istemci tarafından doldurulmuş olabilir.
 - `BodyLimit` yalnızca bayt sayısını sınırlar; rota, içerik türü veya alan bazlı otomatik limit uygulamaz. Daha dar rota sınırları `DecodeJSONLimit`/`BindFormLimit` ile verilir.
 - `auth.SignURL` yalnızca yolu ve query string'i imzalar; host'u, HTTP metodunu veya istemci kimliğini bağlamaz. İmzalı URL süresi dolana kadar tekrar kullanılabilir; tek kullanımlık veya kullanıcıya bağlı biletler uygulama tarafında ek claim/doğrulama gerektirir. `exp` ve `sig` parametre adları rezervedir.
 - `urls_gen.go` yalnızca path üretir; query ve fragment eklemez. `URLs` tipi ve üretilen metot adları rezervedir. Adlandırılmış rota yoksa dosya oluşturulmaz.
