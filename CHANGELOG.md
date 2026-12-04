@@ -74,7 +74,7 @@ Bracket'in ilk kamuya açık sürümü. MIT lisanslı, sıfır bağımlılıklı
 
 - `bracket generate`: route, URL, container, config, validation, form binding, migration, command, schedule, policy, view ve event üretimi.
 - `bracket generate -check` ile CI bayatlık denetimi.
-- `bracket new` ile iskele proje; `bracket serve` ile geliştirme sunucusu.
+- `bracket new` ile iskele proje; `bracket serve` ile geliştirme sunucusu. Üretilen `go:generate` zinciri önce `go mod download` çalıştırır, böylece yayınlanmış modülle oluşturulan projelerde `go.sum` hazır olur.
 - `bracket.Module` ve `bracket.Version` sabitleri.
 
 ### Açık kaynak

@@ -149,7 +149,7 @@ func scaffold(dir, name, root string) error {
 	files := []scaffoldFile{
 		{"go.mod", goModTemplate(name, root)},
 		{"main.go", render(mainTemplate, name)},
-		{"app/routes.go", routesTemplate},
+		{"app/routes.go", render(routesTemplate, name)},
 		{"app/handlers.go", render(handlersTemplate, name)},
 		{"app/migrations.go", migrationsTemplate},
 		{"cmd/migrate/main.go", render(migrateTemplate, name)},
@@ -170,6 +170,7 @@ func scaffold(dir, name, root string) error {
 
 func render(template, module string) string {
 	template = strings.ReplaceAll(template, "__MODULE__", module)
+	template = strings.ReplaceAll(template, "__BRACKET_MODULE__", bracket.Module)
 	return strings.ReplaceAll(template, "__VERSION__", bracket.Version)
 }
 
@@ -232,7 +233,8 @@ func address() string {
 
 const routesTemplate = `package app
 
-//go:generate go run github.com/Toolifya/bracket/cmd/bracket generate .
+//go:generate go mod download __BRACKET_MODULE__
+//go:generate go run __BRACKET_MODULE__/cmd/bracket generate .
 
 // Routes are discovered from these comments by bracket generate; no runtime
 // reflection is involved.
