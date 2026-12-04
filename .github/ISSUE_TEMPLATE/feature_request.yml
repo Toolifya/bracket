@@ -1,0 +1,45 @@
+name: Feature request
+description: Propose a new capability or API for Bracket.
+title: "feat: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bracket is deliberately small and zero-dependency. Please explain the
+        use case and why the feature belongs in the framework rather than in
+        application code.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what is missing today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API or behavior
+      description: Include a sketch of the API, generated code or configuration.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing stdlib or application-level workarounds.
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility and scope
+      description: Does this add a dependency, change generated code or affect the v1 contract?
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and did not find a duplicate.
+          required: true
+        - label: This can be implemented with the Go standard library.
+          required: true

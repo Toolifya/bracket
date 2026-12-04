@@ -1,0 +1,49 @@
+func (URLs) Health() string
+
+func (events *Events) Dispatch(ctx context.Context, payload any) error
+
+func (events *Events) DispatchUserRegistered(ctx context.Context, payload *UserRegistered) error
+
+func (value *CreateUser) BindForm(form url.Values) error
+
+func (value *CreateUser) Validate() error
+
+func CheckPolicy(ctx context.Context, user *auth.User, name string) error
+
+func NewContainer() (*Container, error)
+
+func NewEvents() (*Events, error)
+
+func NewViews() (*view.Engine, error)
+
+func NewViewsWith(options ...view.Option) (*view.Engine, error)
+
+func RegisterRoutes(r *http.Router)
+
+type Container struct {
+	Logger  *slog.Logger
+	Greeter *Greeter
+	App     *App
+}
+
+type Events struct {
+	*event.Dispatcher
+}
+
+type URLs struct{}
+
+var Commands = []console.Command{
+	console.New("hello", Hello),
+}
+
+var Migrations = []database.Migration{
+	{Name: "001_first", Up: First},
+}
+
+var Policies = []auth.Policy{
+	auth.NewPolicy("admin", Admin),
+}
+
+var Schedules = []scheduler.Task{
+	{Name: "cleanup", Cron: "* * * * *", Run: Cleanup},
+}

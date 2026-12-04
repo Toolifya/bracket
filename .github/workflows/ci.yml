@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (go ${{ matrix.go }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        go:
+          - "1.24.x"
+          - stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+          cache: true
+      - name: Formatting
+        run: |
+          files="$(gofmt -l . | grep -v '^\.tmpcache/' || true)"
+          if [ -n "$files" ]; then
+            printf '%s\n' "$files"
+            exit 1
+          fi
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -count=1 ./...
+      - name: Generated files
+        run: go run ./cmd/bracket generate -check ./examples/hello
+      - name: Build
+        run: go build ./...
+      - name: Dependency check
+        run: test "$(go list -m all | wc -l)" -eq 1
+
+  race:
+    name: race
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: true
+      - name: Race detector
+        run: go test -race -count=1 ./...
+
+  docs:
+    name: docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: HTML anchors
+        run: python3 scripts/check-docs.py
+      - name: JavaScript syntax
+        run: node --check docs/assets/app.js
+      - name: Shell syntax
+        run: bash -n benchmarks/loadtest/lib.sh benchmarks/loadtest/run.sh benchmarks/loadtest/cloudshell.sh
