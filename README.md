@@ -53,6 +53,7 @@ Bracket is a **zero-dependency, compile-time-oriented Go web framework** inspire
 - `BindJSON`, `BindForm`, `BindQuery`.
 - URL-encoded and multipart forms; `FormFile` / `FormFiles` uploads.
 - Generated rules: `required`, `min/max`, `email`, `url`, `uuid`, `gt/lt`, `eqfield/nefield`, nested structs, slices, maps and pointers.
+- Validation error keys use `json`, then `form`, then the Go field name. Non-required fields skip other rules when zero/empty; add `required` when `min`/`max` must apply at the zero value.
 - Typed errors mapped to `400`, `413`, `415` and `422`.
 
 ### Auth and session
@@ -65,7 +66,7 @@ Bracket is a **zero-dependency, compile-time-oriented Go web framework** inspire
 ### Middleware
 
 - `Logger`, `RequestID`, `SecureHeaders`.
-- Session-bound `CSRF`.
+- Session-bound `CSRF` with optional path exemptions (`CSRFWith` + `Except`).
 - Memory or SQL-backed `RateLimiter`.
 - `CORS`, `Timeout`, `BodyLimit`.
 - `Compress` with pluggable codecs (gzip/deflate built in).
@@ -127,6 +128,7 @@ return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
 - Validation errors are exposed in the `errors` member.
 - 5xx responses never include internal error details; `WithError` only feeds the error chain/logs.
 - The default `{"error": ...}` envelope remains unchanged; problem details are opt-in.
+- For server-rendered pages, `http.HTMLErrorHandler` writes an escaped HTML error page and lists validation fields.
 
 ## Requirements
 
@@ -199,6 +201,22 @@ link := URLs{}.UserShow("42")   // /users/42
 file := URLs{}.File("a/b.txt")  // /files/a/b.txt
 ```
 
+Container-backed controllers use `@Controller.Method`:
+
+```go
+//bracket:inject
+type TodoController struct {
+	Store *TodoStore
+}
+
+//bracket:route GET /todos -> @TodoController.Index
+func (c *TodoController) Index(ctx *http.Context) error {
+	return ctx.JSON(http.StatusOK, c.Store.All())
+}
+```
+
+`RegisterRoutes(router)` creates the container with `NewContainer()`. Applications that already built a container can call `RegisterRoutesWith(router, container)` instead.
+
 ## Example application
 
 The `examples/hello` app exercises routing, validation, forms, uploads, cache, storage, mail, queue, events, scheduler, views, metrics, tracing, SSE, WebSocket and signed URLs:
@@ -254,6 +272,7 @@ make check
 - [Turkish README](README.tr.md) — detailed Turkish documentation.
 - [DESIGN.md](DESIGN.md) — architecture and internal milestones.
 - [docs/index.html](docs/index.html) — static documentation site.
+- [docs/howto.md](docs/howto.md) — focused how-to patterns (DI handlers, errors, CSRF, validation).
 - [CHANGELOG.md](CHANGELOG.md) — public release notes.
 - [docs/internal-changelog.md](docs/internal-changelog.md) — pre-v1 internal history.
 

@@ -69,6 +69,7 @@ annotations:
 example:
   //bracket:route GET /users/{id} -> users.Show
   //bracket:route POST /users -> users.Create requireJSON
+  //bracket:route GET /todos -> @TodoController.Index   (container-resolved)
 
   //bracket:provide
   func NewUserRepository(logger *slog.Logger) *UserRepository

@@ -289,10 +289,12 @@ func hasValidateMethod(named *types.Named) bool {
 }
 
 func fieldPath(field *types.Var, tag string) string {
-	if raw, ok := reflect.StructTag(tag).Lookup("json"); ok {
-		name, _, _ := strings.Cut(raw, ",")
-		if name != "" && name != "-" {
-			return name
+	for _, key := range []string{"json", "form"} {
+		if raw, ok := reflect.StructTag(tag).Lookup(key); ok {
+			name, _, _ := strings.Cut(raw, ",")
+			if name != "" && name != "-" {
+				return name
+			}
 		}
 	}
 	return field.Name()

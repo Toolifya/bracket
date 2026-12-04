@@ -45,6 +45,23 @@ func scanPackage(t *testing.T, dir string) (*Model, error) {
 	return Scan(pkg)
 }
 
+func TestFormTagFieldPath(t *testing.T) {
+	dir := writeModule(t, map[string]string{
+		"input.go": "package demo\n\ntype FormInput struct {\n\tTitle string `form:\"title\" validate:\"required\"`\n}\n",
+	})
+	model, err := scanPackage(t, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := Render(model)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(source), `errs.Add("title", "is required")`) {
+		t.Fatalf("generated source does not use form tag key:\n%s", source)
+	}
+}
+
 func TestScanAndRenderValidation(t *testing.T) {
 	dir := writeModule(t, map[string]string{
 		"input.go": `package demo

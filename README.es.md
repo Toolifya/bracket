@@ -11,7 +11,7 @@ Bracket es un **framework web para Go sin dependencias y orientado al tiempo de 
 ## Características
 
 - **Núcleo HTTP:** rutas estáticas, `{id}` y `{path...}`, grupos, middleware, cookies, archivos estáticos, Range, SSE, WebSocket y Problem Details RFC 9457.
-- **Generación en compilación:** `routes_gen.go`, `urls_gen.go`, `container_gen.go`, validación, form binding, migraciones, comandos, tareas, políticas, vistas y eventos.
+- **Generación en compilación:** `routes_gen.go`, `urls_gen.go`, `container_gen.go`, validación, form binding, migraciones, comandos, tareas, políticas, vistas, eventos y handlers @Controller resueltos por el contenedor.
 - **Binding y validación:** JSON, formularios, query, subida multipart y reglas generadas.
 - **Auth y sesión:** contraseñas PBKDF2, tokens/URLs firmadas, roles, políticas, sesiones en memoria/SQL y mensajes flash.
 - **Middleware:** Logger, RequestID, SecureHeaders, CSRF, RateLimiter, CORS, Timeout, BodyLimit, Compress, SignedURL y ClientIP.

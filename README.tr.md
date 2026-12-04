@@ -147,6 +147,24 @@ file := URLs{}.File("a/b.txt")  // /files/a/b.txt
 - `http.PathFor(pattern, params...)` doğrudan da kullanılabilir; eksik/fazla parametre programlama hatası olarak panic eder.
 - Üretilen URL yalnızca yolu içerir; query veya fragment eklemek uygulamaya aittir. `URLs` tip adı rezervedir.
 
+### Container tabanlı handler'lar
+
+`@Controller.Method` sözdizimi, handler'ı üretilen container'dan çözer:
+
+```go
+//bracket:inject
+type TodoController struct {
+	Store *TodoStore
+}
+
+//bracket:route GET /todos -> @TodoController.Index
+func (c *TodoController) Index(ctx *http.Context) error {
+	return ctx.JSON(http.StatusOK, c.Store.All())
+}
+```
+
+`RegisterRoutes(router)` container'ı `NewContainer()` ile kendisi oluşturur. Uygulama zaten bir container oluşturduysa `RegisterRoutesWith(router, container)` kullanılır.
+
 ### Middleware
 
 ```go
@@ -202,7 +220,7 @@ kernel.Use(
 - İlk eklenen middleware en dıştadır. `RequestID` dışta olmalıdır; `ClientIP`, `RateLimiter`'dan önce gelmelidir; `BodyLimit` gövde okuyan middleware'lerden önce gelmelidir; CORS preflight'ı oturum/CSRF'den önce yanıtlamalıdır; `CSRF`, oturum middleware'inden sonra çalışmalıdır.
 - `RequestID`, geçerli gelen `X-Request-ID` değerini korur; yoksa 16 rastgele bayttan kimlik üretir. Değer `RequestIDFrom(c)` ile okunur ve `Logger` tarafından `request_id` alanına eklenir.
 - `SecureHeaders` varsayılan olarak katı CSP, `nosniff`, `DENY`, `no-referrer` ve sınırlı `Permissions-Policy` yazar. HSTS varsayılan olarak kapalıdır; HTTPS'te `SecureHeadersWith` ile açın. Varsayılanları değiştirmek için `DefaultSecurityHeaders()` ile başlayın.
-- `CSRF`, oturuma bağlı senkronizasyon token'ı üretir. Güvenli metotlarda token'ı hazırlar ve `CSRFToken(c)` ile şablona verir. `POST`/`PUT`/`PATCH`/`DELETE` istekleri token'ı `X-CSRF-Token` başlığında veya `_csrf` form alanında taşımalıdır. Başarısız doğrulama ayrıntı sızdırmadan `403` döner. Giriş sonrası `RotateCSRFToken(c)` çağırın.
+- `CSRF`, oturuma bağlı senkronizasyon token'ı üretir. Güvenli metotlarda token'ı hazırlar ve `CSRFToken(c)` ile şablona verir. `POST`/`PUT`/`PATCH`/`DELETE` istekleri token'ı `X-CSRF-Token` başlığında veya `_csrf` form alanında taşımalıdır. Başarısız doğrulama ayrıntı sızdırmadan `403` döner. JSON API gibi muaf yollar için `CSRFWith(CSRFConfig{Except: []string{"/api/*"}})` kullanın; `/*` ile biten girdiler önek eşleşmesidir. Giriş sonrası `RotateCSRFToken(c)` çağırın.
 - `ClientIP`, ters proxy arkasında istemci adresini çözer. `X-Forwarded-For` (veya `Header` ile seçilen başlık) yalnızca doğrudan bağlantı `TrustedProxies` listesindeki bir proxy'den geldiyse okunur; zincir sağdan sola yürünerek ilk güvenilmeyen adres seçilir. Sonuç `ClientIPFrom(c)` ile okunur. Boş `TrustedProxies` forwarding başlıklarını tamamen yok sayar.
 - `RateLimiter` süreç içi varsayılan store ile sabit pencereli bir sınırdır. Varsayılan anahtar `ClientIPKey`'dir; `ClientIP` middleware'i eklendiğinde çözülen istemci adresini otomatik kullanır, aksi halde `RemoteAddr`'e düşer. Çok örnekli dağıtımda `NewRateLimiterWithStore` ve `SQLRateLimitStore` ile paylaşılan bir sınır kurun. Sınır aşımı `429` ve `Retry-After` üretir; `MaxEntries` bellek store'unun kullanımını sınırlar.
 - `Timeout(d)`, isteğe context deadline ekler. Handler ve DB/HTTP çağrıları context'i onurlandırmalıdır; `context.DeadlineExceeded` `504` döner. Handler zorla durdurulmaz.
@@ -242,7 +260,7 @@ v1 := api.Group("/v1")
 v1.Post("/users", users.Create)
 ```
 
-Annotation üzerinde middleware, handler'dan sonra yazılır:
+Annotation üzerinde middleware, handler'dan sonra yazılır; ilk yazılan middleware en dıştakidir:
 
 ```go
 //bracket:route POST /users -> users.Create requireJSON
@@ -328,6 +346,7 @@ return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
 - Doğrulama hataları `errors` alanında alan→mesaj haritası olarak yer alır.
 - 5xx yanıtlarında iç hata ayrıntısı istemciye sızdırılmaz; `WithError` yalnızca hata zinciri/log içindir.
 - Varsayılan `{"error": ...}` gövdesi değişmez; problem formatı isteğe bağlıdır.
+- Sunucu tarafında render edilen uygulamalar için `http.HTMLErrorHandler` basit, kaçışlanmış bir HTML hata sayfası üretir; doğrulama hatalarını listeler.
 
 ### WebSocket
 
@@ -500,6 +519,9 @@ type CreateUser struct {
 ```
 
 `bracket generate`, `validate_gen.go` içinde `func (value *CreateUser) Validate() error` üretir. Runtime'da etiket ayrıştırma veya reflection yoktur; kurallar ve mesajlar derleme zamanında sabitlenir.
+
+- Hata anahtarı önce `json`, sonra `form` etiketi, ikisi de yoksa Go alan adıdır.
+- `required` olmayan alanlarda diğer kurallar yalnızca alan sıfır/boş değilse çalışır. Zorunlu bir sayısal veya metin alanında `min`/`max` uygulanmasını istiyorsanız `required` ekleyin.
 
 ```go
 func (u *UserController) Create(c *http.Context) error {
@@ -1415,3 +1437,4 @@ Bracket **MIT lisansı** ile yayınlanır. Ayrıntılar için [LICENSE](LICENSE)
 - Davranış kuralları: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 - Sürüm notları: [CHANGELOG.md](CHANGELOG.md)
 - Statik dokümantasyon: [docs/index.html](docs/index.html)
+- Nasıl yapılır rehberi: [docs/howto.md](docs/howto.md)

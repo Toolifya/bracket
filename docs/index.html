@@ -186,6 +186,18 @@ curl -X POST http://localhost:8080/users \
           <li>Yol var ama metot yoksa <code>405</code> ve <code>Allow</code> başlığı döner.</li>
         </ul>
 
+        <h3>Container tabanlı handler'lar</h3>
+        <div class="code"><pre><code class="language-go">//bracket:inject
+type TodoController struct {
+	Store *TodoStore
+}
+
+//bracket:route GET /todos -&gt; @TodoController.Index
+func (c *TodoController) Index(ctx *http.Context) error {
+	return ctx.JSON(http.StatusOK, c.Store.All())
+}</code></pre></div>
+        <p><code>@Controller.Method</code>, handler'ı üretilen container'dan çözer. Pakette DI handler varsa <code>RegisterRoutesWith(router, container)</code> üretilir; <code>RegisterRoutes(router)</code> çağrısı geriye dönük uyumluluk için container'ı kendisi kurar.</p>
+
         <h3>URL üretimi</h3>
         <div class="code"><pre><code class="language-go">//bracket:route GET /users/{id} -&gt; users.Show name=user.show
 //bracket:route GET /files/{path...} -&gt; Files name=file</code></pre></div>
@@ -199,7 +211,7 @@ api.Get("/me", users.Me)
 
 v1 := api.Group("/v1")
 v1.Post("/users", users.Create)</code></pre></div>
-        <p>Annotation üzerinde middleware, handler'dan sonra yazılır:</p>
+        <p>Annotation üzerinde middleware, handler'dan sonra yazılır; ilk yazılan en dıştaki middleware'dir:</p>
         <div class="code"><pre><code class="language-go">//bracket:route POST /users -&gt; users.Create requireJSON</code></pre></div>
 
         <h3>Statik dosyalar</h3>
@@ -280,7 +292,7 @@ kernel.Use(
               <tr><td><code>RequestID</code></td><td>Geçerli <code>X-Request-ID</code>'yi korur, yoksa üretir.</td></tr>
               <tr><td><code>ClientIP</code></td><td>Güvenilir proxy zincirinden gerçek istemci IP'sini çözer; başlıkları yalnızca doğrudan eş güvenilirse okur.</td></tr>
               <tr><td><code>SecureHeaders</code></td><td>Katı CSP, <code>nosniff</code>, <code>DENY</code>, <code>no-referrer</code>.</td></tr>
-              <tr><td><code>CSRF</code></td><td>Oturuma bağlı senkronizasyon token'ı doğrular.</td></tr>
+              <tr><td><code>CSRF</code></td><td>Oturuma bağlı senkronizasyon token'ı doğrular; <code>CSRFWith</code> ile <code>Except</code> yol muafiyeti tanımlanabilir.</td></tr>
               <tr><td><code>RateLimiter</code></td><td>Sabit pencereli hız sınırı; bellek veya paylaşılan SQL store; <code>429</code> + <code>Retry-After</code>.</td></tr>
               <tr><td><code>Timeout</code></td><td>İsteğe context deadline ekler; <code>DeadlineExceeded</code> <code>504</code> döner.</td></tr>
               <tr><td><code>BodyLimit</code></td><td>İstek gövdesini baytla sınırlar; <code>Content-Length</code> aşımını handler çalışmadan, bilinmeyen uzunlukları okuma sırasında <code>413</code> ile reddeder.</td></tr>
@@ -535,7 +547,10 @@ func Search(c *http.Context) error {
           <strong>Problem Details (RFC 9457).</strong>
           <p><code>kernel.SetErrorHandler(http.ProblemHandler)</code> ile hatalar <code>application/problem+json</code> olarak yazılır; doğrulama hataları <code>errors</code> üyesine eklenir.</p>
           <div class="code"><pre><code class="language-go">return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
-	WithExtension("code", "media_locked")</code></pre></div>
+	WithExtension("code", "media_locked")
+
+// veya sunucu tarafı HTML hatası:
+kernel.SetErrorHandler(http.HTMLErrorHandler)</code></pre></div>
         </div>
 
         <h3>Dosya yükleme</h3>

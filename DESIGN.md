@@ -155,6 +155,9 @@ Container bir service locator değildir; alanlar yalnızca uygulama başlangıc�
 
 Üretilen kod bu paketi import eder; kural koşulları ve mesaj metinleri generated dosyada sabittir.
 
+- Hata anahtarı önce `json`, sonra `form` etiketi, ikisi de yoksa Go alan adıdır.
+- `required` olmayan alanlarda diğer kurallar yalnızca alan sıfır/boş değilse çalışır; zorunlu sayısal/metin alanlarında `min`/`max` için `required` eklenmelidir.
+
 ### 3.8 `middleware`
 
 Çekirdekten bağımsız, `github.com/Toolifya/bracket/http` üzerine kurulu hazır davranışlar: `Logger`, `RequestID`, `SecureHeaders`, `CSRF`, `RateLimiter`, `Timeout`, `BodyLimit`, `SignedURL`, `Compress` ve `CORS`. Yeni davranışlar aynı middleware sözleşmesiyle eklenir.
@@ -286,7 +289,8 @@ Tüm yönergeler `//bracket:` ile başlar. Route yorumları bir bildirime bağl�
 - `METHOD` büyük harfe çevrilir; RFC token karakterleriyle sınırlıdır.
 - `/desen` `internal/routepattern` ile doğrulanır.
 - `->` isteğe bağlıdır; okunabilirlik için önerilir.
-- `handler` ve her `middleware` boşluksuz bir Go ifadesi olmalıdır (`users.Show`, `requireJSON`, `mw()`).
+- `handler` ya boşluksuz bir Go ifadesidir (`users.Show`, `requireJSON`, `mw()`) ya da `@Controller.Method` biçiminde container tarafından çözülen bir metottur. `@` handler için controller tipi `//bracket:provide` veya `//bracket:inject` ile container'da bulunmalıdır.
+- `middleware...` soldan sağa dıştan içe sıralanır; ilk yazılan en dıştaki middleware'dir.
 - `name=ad` isteğe bağlıdır. Ad `[A-Za-z][A-Za-z0-9_.-]*` biçiminde olmalı ve paket içinde tekil olmalıdır; metot adı PascalCase'e çevrilir (`user.show` → `UserShow`).
 - Yorumlar bir bildirime bağlı olmak zorunda değildir; dosya içinde serbest durabilir.
 - Aynı paket içinde aynı metot + kanonik desen ikinci kez tanımlanamaz.
@@ -298,6 +302,14 @@ func RegisterRoutes(r *http.Router)
 ```
 
 Bu ad rezerve edilmiştir. Uygulama `main` içinde router oluşturup bu fonksiyonu çağırır.
+
+Pakette `@Controller.Method` handler varsa ayrıca şu üretilir:
+
+```go
+func RegisterRoutesWith(r *http.Router, container *Container)
+```
+
+`RegisterRoutes`, `NewContainer()` ile bir container oluşturup `RegisterRoutesWith` çağırır; böylece mevcut çağrılar çalışmaya devam eder. Container'ı zaten kuran uygulamalar `RegisterRoutesWith` kullanmalıdır. `@Controller` bulunamazsa üretim kaynak konumuyla hata verir.
 
 Adlandırılmış rotalar için ayrıca `urls_gen.go` üretilir:
 
@@ -676,6 +688,7 @@ return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
 - `Problem` alanları `type`, `title`, `status`, `detail` ve `instance`; `WithExtension` ek üyeler ekler. `WithError` yalnızca hata zinciri/log içindir.
 - `ProblemHandler` `application/problem+json` yazar. Doğrulama hataları `errors` üyesinde alan→mesaj haritası olarak yer alır.
 - 5xx yanıtlarında iç hata ayrıntısı istemciye taşınmaz; varsayılan `{"error": ...}` gövdesi değişmez.
+- `HTMLErrorHandler`, sunucu tarafında render edilen uygulamalar için kaçışlanmış bir HTML hata sayfası ve doğrulama listesi üretir.
 
 ## 6. Dosya ve İsimlendirme Kuralları
 
@@ -691,6 +704,7 @@ return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
 
 - Modül yolu `github.com/Toolifya/bracket`; MIT lisansı, katkı/güvenlik/davranış belgeleri, CI, Pages ve Dependabot.
 - HTTP çekirdeği, derleme zamanı route/URL/container/config/doğrulama/form/migration/komut/görev/politika/görünüm/event üretimi.
+- `@Controller.Method` route sözdizimi ve `RegisterRoutesWith` ile container tabanlı handler çözümü.
 - Auth/session, SQL builder ve migration, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, imaging, metrics/tracing ve CLI.
 - Güvenilir proxy desteğiyle `middleware.ClientIP` / `ClientIPConfig`; IPv4/IPv6/port normalizasyonu, özel forwarding başlığı ve `ClientIPFrom`.
 - `ClientIPKey` çözülen istemci adresini otomatik kullanır; `RateLimiter` ters proxy arkasında doğru anahtarla çalışır.
@@ -861,7 +875,7 @@ Beş modül de stdlib üzerine kuruludur; hiçbiri runtime reflection veya üç�
 
 #### CSRF
 
-- `middleware.CSRF()` / `CSRFWith(CSRFConfig{Header, FormField})`, oturuma bağlı 32 rastgele baytlık base64 token üretir. Güvenli metotlarda (`GET`, `HEAD`, `OPTIONS`, `TRACE`) token'ı hazırlar ve `CSRFToken(c)` ile sunar; güvensiz metotlarda `X-CSRF-Token` başlığını veya `_csrf` form alanını sabit zamanlı karşılaştırmayla doğrular.
+- `middleware.CSRF()` / `CSRFWith(CSRFConfig{Header, FormField, Except})`, oturuma bağlı 32 rastgele baytlık base64 token üretir. `Except` tam yol veya `/*` ile biten önek muafiyeti tanımlar (örnek: `/api/*`). Güvenli metotlarda (`GET`, `HEAD`, `OPTIONS`, `TRACE`) token'ı hazırlar ve `CSRFToken(c)` ile sunar; güvensiz metotlarda `X-CSRF-Token` başlığını veya `_csrf` form alanını sabit zamanlı karşılaştırmayla doğrular.
 - Token yoksa veya eşleşmezse ayrıntı sızdırmadan `403` döner. Oturum middleware'i yoksa `ErrCSRFNoSession` ile `500` döner. Giriş sonrası `RotateCSRFToken(c)` eski token'ı geçersiz kılar.
 - `CSRF`, `session.Manager.Middleware()` sonrasında çalışmalıdır. Token yalnızca HTTP başlığında veya form gövdesinde taşınmalı, URL'ye eklenmemelidir.
 
@@ -1128,6 +1142,7 @@ Beş modül de stdlib üzerine kuruludur; hiçbiri runtime reflection veya üç�
 - `SignedURL` testleri geçerli imzayı, eksik/kurcalanmış/süresi dolmuş imzayı, süresiz URL'yi, boş secret'ı ve nil context'i kapsar; örnek testi `/sign` → `/media/{path...}` akışını doğrular.
 - Timeout testleri deadline eklenmesini, `DeadlineExceeded` → `504` eşlemesini, devre dışı bırakmayı ve nil context'i; sayfalama testleri normalizasyon, offset/limit ve `Paginate` SQL'ini kapsar.
 - `Problem` testleri `ProblemHandler` alanlarını, doğrulama `errors` üyesini, özel `Problem`/extension değerlerini, bilinmeyen hata sızıntısını, `AsError` eşlemesini, nil context ve yazılmış yanıtı kapsar.
+- DI handler testleri `@Controller.Method` ayrıştırmasını, geçersiz sözdizimini, container'dan çözümlemeyi, `RegisterRoutesWith` üretimini ve eksik controller hatasını kapsar.
 - `ClientIP` testleri güvenilmeyen eşte başlık yoksaymayı, güvenilir zincirde sağdan sola çözümlemeyi, tümü güvenilir zinciri, IPv4/IPv6/port/tırnak normalizasyonunu, özel başlığı, yapılandırma hatalarını, nil context ve `ClientIPKey` entegrasyonunu kapsar.
 - `BodyLimit` testleri tam sınırda okumayı, `Content-Length` aşımını, chunked/yanlış bildirilmiş uzunluğu, `BindJSON` ile `413` eşlemesini, devre dışı bırakmayı, gövdesiz isteği, `Close` devrini ve nil context'i kapsar.
 - Cache loader testleri cache hit, single-flight, hata sonrası retry, bekleyen iptal, tip uyuşmazlığı ve doğrulama hatalarını kapsar.

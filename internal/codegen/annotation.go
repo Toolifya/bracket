@@ -11,13 +11,15 @@ import (
 
 // Route is a single //bracket:route declaration.
 type Route struct {
-	Method     string
-	Pattern    string
-	Handler    string
-	Middleware []string
-	Name       string
-	URLMethod  string
-	Pos        token.Position
+	Method       string
+	Pattern      string
+	Handler      string
+	DIController string
+	DIMethod     string
+	Middleware   []string
+	Name         string
+	URLMethod    string
+	Pos          token.Position
 
 	signature string
 }
@@ -47,7 +49,17 @@ func parseAnnotation(args string, pos token.Position) (Route, error) {
 	}
 
 	handler := fields[index]
-	if _, err := parser.ParseExpr(handler); err != nil {
+	diController := ""
+	diMethod := ""
+	if strings.HasPrefix(handler, "@") {
+		spec := strings.TrimPrefix(handler, "@")
+		controller, method, ok := strings.Cut(spec, ".")
+		if !ok || !validIdentifier(controller) || !validIdentifier(method) {
+			return Route{}, fmt.Errorf("container handler %q must look like @Controller.Method", handler)
+		}
+		diController = controller
+		diMethod = method
+	} else if _, err := parser.ParseExpr(handler); err != nil {
 		return Route{}, fmt.Errorf("handler %q is not a Go expression", handler)
 	}
 
@@ -80,15 +92,32 @@ func parseAnnotation(args string, pos token.Position) (Route, error) {
 	}
 
 	return Route{
-		Method:     method,
-		Pattern:    pattern.Path,
-		Handler:    handler,
-		Middleware: middleware,
-		Name:       name,
-		URLMethod:  urlMethod,
-		Pos:        pos,
-		signature:  pattern.Signature,
+		Method:       method,
+		Pattern:      pattern.Path,
+		Handler:      handler,
+		DIController: diController,
+		DIMethod:     diMethod,
+		Middleware:   middleware,
+		Name:         name,
+		URLMethod:    urlMethod,
+		Pos:          pos,
+		signature:    pattern.Signature,
 	}, nil
+}
+
+func validIdentifier(name string) bool {
+	if name == "" {
+		return false
+	}
+	for index, r := range name {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r == '_':
+		case r >= '0' && r <= '9' && index > 0:
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func validateRouteName(name string) error {

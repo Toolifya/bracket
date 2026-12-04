@@ -22,19 +22,20 @@ Bracket'in ilk kamuya açık sürümü. MIT lisanslı, sıfır bağımlılıklı
 - Server-Sent Events (`Context.EventStream`) ve RFC 6455 sunucu tarafı WebSocket (`github.com/Toolifya/bracket/websocket`).
 - İstek gövdesi sınırları, güvenli statik servis ve `http.ResponseWriter.Hijack`.
 - RFC 9457 uyumlu Problem Details: `http.Problem`, `http.ProblemHandler`, `http.NewProblem`, extension üyeleri ve doğrulama hataları için `errors` alanı.
+- Sunucu tarafı uygulamalar için `http.HTMLErrorHandler`: kaçışlanmış HTML hata sayfası ve doğrulama alanları listesi.
 
 ### Binding ve doğrulama
 
 - `BindJSON`, `BindForm`, `BindQuery`.
 - Multipart form ve dosya yükleme (`FormFile`, `FormFiles`).
-- Üretilen doğrulama kuralları: `required`, `min/max`, `email`, `url`, `uuid`, `gt/lt`, `eqfield/nefield`, iç içe struct, slice/map/pointer.
+- Üretilen doğrulama kuralları: `required`, `min/max`, `email`, `url`, `uuid`, `gt/lt`, `eqfield/nefield`, iç içe struct, slice/map/pointer. Hata anahtarı önce `json`, sonra `form`, yoksa Go alan adıdır.
 - `400`, `413`, `415` ve `422` hata eşlemesi.
 - Global ve rota bazlı gövde sınırları.
 
 ### Middleware
 
 - `Logger`, `RequestID`, `SecureHeaders`.
-- Oturum tabanlı `CSRF`.
+- Oturum tabanlı `CSRF`; `CSRFWith` ve `Except` ile yol/önek muafiyeti (örnek: `/api/*`).
 - Bellek veya SQL store ile `RateLimiter`; `429` ve `Retry-After`.
 - `CORS`, `Timeout`, `BodyLimit`.
 - Takılabilir codec mimarisiyle `Compress` (gzip/deflate).
@@ -73,6 +74,7 @@ Bracket'in ilk kamuya açık sürümü. MIT lisanslı, sıfır bağımlılıklı
 ### Kod üretimi ve araçlar
 
 - `bracket generate`: route, URL, container, config, validation, form binding, migration, command, schedule, policy, view ve event üretimi.
+- `@Controller.Method` route sözdizimi: `//bracket:provide` veya `//bracket:inject` ile container'daki controller'a bağlanır. Pakette DI handler varsa `RegisterRoutesWith(router, container)` üretilir; `RegisterRoutes` mevcut çağrılar için container'ı kendisi kurar.
 - `bracket generate -check` ile CI bayatlık denetimi.
 - `bracket new` Vite benzeri etkileşimli proje oluşturucu: proje adı, modül yolu ve `minimal`/`api`/`web` şablonu sorar. Dizin verilirse etkileşimsiz çalışır. `bracket serve` geliştirme sunucusu sağlar. Üretilen `go:generate` zinciri önce `go mod download` çalıştırır, böylece yayınlanmış modülle oluşturulan projelerde `go.sum` hazır olur.
 - `bracket.Module` ve `bracket.Version` sabitleri.

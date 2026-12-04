@@ -11,7 +11,7 @@ Bracket は Laravel に着想を得た、**依存パッケージ不要・コン�
 ## 特長
 
 - **HTTP コア:** 静的ルート、`{id}`、`{path...}`、グループ、ミドルウェア、Cookie、静的ファイル、Range、SSE、WebSocket、RFC 9457 Problem Details。
-- **コンパイル時生成:** `routes_gen.go`、`urls_gen.go`、`container_gen.go`、バリデーション、フォームバインディング、マイグレーション、コマンド、スケジュール、ポリシー、ビュー、イベント。
+- **コンパイル時生成:** `routes_gen.go`、`urls_gen.go`、`container_gen.go`、バリデーション、フォームバインディング、マイグレーション、コマンド、スケジュール、ポリシー、ビュー、イベント、コンテナ解決の @Controller ハンドラ。
 - **バインディングと検証:** JSON、フォーム、クエリ、multipart アップロード、生成された検証ルール。
 - **認証とセッション:** PBKDF2 パスワード、署名付きトークン/URL、ロール、ポリシー、メモリ/SQL セッション、フラッシュメッセージ。
 - **ミドルウェア:** Logger、RequestID、SecureHeaders、CSRF、RateLimiter、CORS、Timeout、BodyLimit、Compress、SignedURL、ClientIP。

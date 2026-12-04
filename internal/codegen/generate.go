@@ -90,16 +90,16 @@ func run(dir string, write bool) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	routesContent, err := Render(pkg)
-	if err != nil {
-		return Result{}, err
-	}
 	urlsContent, err := RenderURLs(pkg)
 	if err != nil {
 		return Result{}, err
 	}
 
 	containerModel, err := di.Scan(pkg.loaded)
+	if err != nil {
+		return Result{}, err
+	}
+	routesContent, err := RenderWith(pkg, containerModel)
 	if err != nil {
 		return Result{}, err
 	}

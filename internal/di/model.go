@@ -99,3 +99,35 @@ func (m *Model) Lookup(key string) (*Node, bool) {
 	node, ok := m.byKey[key]
 	return node, ok
 }
+
+// LookupTypeName returns the node whose underlying named type has the given
+// unqualified name. Pointer types are unwrapped. It is used to connect route
+// handlers written as @Controller.Method to container fields.
+func (m *Model) LookupTypeName(name string) (*Node, bool) {
+	if m == nil || name == "" {
+		return nil, false
+	}
+	for _, node := range m.Nodes {
+		if node.Named != nil && node.Named.Obj().Name() == name {
+			return node, true
+		}
+		if named := namedFromType(node.Type); named != nil && named.Obj().Name() == name {
+			return node, true
+		}
+	}
+	return nil, false
+}
+
+func namedFromType(t types.Type) *types.Named {
+	if t == nil {
+		return nil
+	}
+	switch typed := types.Unalias(t).(type) {
+	case *types.Named:
+		return typed
+	case *types.Pointer:
+		return namedFromType(typed.Elem())
+	default:
+		return nil
+	}
+}

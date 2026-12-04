@@ -29,6 +29,7 @@ python3 -m http.server 8080
 ```
 docs/
   index.html          Tek sayfa dokümantasyon (giriş, rehberler, referans)
+  howto.md            Kısa kullanım desenleri (DI handler, hata, CSRF, doğrulama)
   assets/
     styles.css        Tema değişkenleri, responsive düzen, kod/tablo/callout stilleri
     app.js            Tema, mobil menü, arama, scrollspy, kod kopyalama ve renklendirme

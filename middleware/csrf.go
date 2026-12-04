@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"errors"
 	stdhttp "net/http"
+	pathpkg "path"
 	"strings"
 
 	"github.com/Toolifya/bracket/http"
@@ -29,6 +30,10 @@ var ErrCSRFNoSession = errors.New("middleware: CSRF requires session middleware"
 type CSRFConfig struct {
 	Header    string
 	FormField string
+	// Except lists request paths that skip CSRF. An entry ending in "/*"
+	// matches every path under that prefix (for example "/api/*"); other
+	// entries match exactly.
+	Except []string
 }
 
 // CSRF protects unsafe methods with a session-bound synchronizer token.
@@ -46,10 +51,14 @@ func CSRFWith(config CSRFConfig) http.Middleware {
 	if field == "" {
 		field = DefaultCSRFFormField
 	}
+	except := cleanCSRFExceptions(config.Except)
 	return func(next http.HandlerFunc) http.HandlerFunc {
 		return func(c *http.Context) error {
 			if c == nil || c.Request == nil {
 				return http.Internal("middleware: request context is missing")
+			}
+			if c.Request.URL != nil && csrfExempt(c.Request.URL.Path, except) {
+				return next(c)
 			}
 			current := session.From(c)
 			if current == nil {
@@ -107,6 +116,34 @@ func RotateCSRFToken(c *http.Context) (string, error) {
 		c.Set(csrfTokenKey, token)
 	}
 	return token, nil
+}
+
+func cleanCSRFExceptions(patterns []string) []string {
+	cleaned := make([]string, 0, len(patterns))
+	for _, pattern := range patterns {
+		if pattern = strings.TrimSpace(pattern); pattern != "" {
+			cleaned = append(cleaned, pattern)
+		}
+	}
+	return cleaned
+}
+
+func csrfExempt(requestPath string, patterns []string) bool {
+	for _, pattern := range patterns {
+		if strings.HasSuffix(pattern, "/*") {
+			if strings.HasPrefix(requestPath, strings.TrimSuffix(pattern, "*")) {
+				return true
+			}
+			continue
+		}
+		if pattern == requestPath {
+			return true
+		}
+		if matched, err := pathpkg.Match(pattern, requestPath); err == nil && matched {
+			return true
+		}
+	}
+	return false
 }
 
 func ensureCSRFToken(current *session.Session) (string, error) {

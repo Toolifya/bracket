@@ -77,6 +77,23 @@ func csrfPost(kernel *http.Kernel, cookie, header, token string, form bool) *htt
 	return recorder
 }
 
+func TestCSRFExcept(t *testing.T) {
+	kernel := newCSRFKernel(CSRFConfig{Except: []string{"/change", "/api/*"}})
+	recorder := csrfPost(kernel, "", "", "", false)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("exempt status = %d, body = %q", recorder.Code, recorder.Body.String())
+	}
+	if !csrfExempt("/api/v1/todos", []string{"/api/*"}) {
+		t.Fatal("prefix exception did not match")
+	}
+	if csrfExempt("/apix", []string{"/api/*"}) {
+		t.Fatal("prefix exception matched a sibling path")
+	}
+	if !csrfExempt("/health", []string{"/health"}) {
+		t.Fatal("exact exception did not match")
+	}
+}
+
 func TestCSRFSafeRequestIssuesStableToken(t *testing.T) {
 	kernel := newCSRFKernel(CSRFConfig{})
 	token, cookie := csrfForm(t, kernel, "")
