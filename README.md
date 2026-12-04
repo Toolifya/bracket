@@ -1412,7 +1412,7 @@ go test ./http ./cache ./event ./session ./middleware ./metrics ./tracing ./data
 
 Benchmark'lar router eşleştirmesini (statik, parametre, catch-all), tam kernel isteğini, JSON/form binding'i, statik dosya servisini, oturum yükle/kaydet'i, rate limiter'ı, metrik ve tracing middleware'lerini, SQL builder'ı, doğrulama yardımcılarını, thumbnail üretimini ve şablon render'ını kapsar. Sayılar makineye göre değişir; regresyon karşılaştırması için `-count=5` ve `benchstat` kullanılabilir.
 
-Uçtan uca yük testi için `benchmarks/loadtest` (bombardier) kullanılabilir. Google Cloud Shell'de (2 vCPU, 50 bağlantı, 5 sn) ölçülen sonuçlar: `/health` ~17.2k, gzip ~15.9k, `/search` ~16.1k, statik ~10.9k, `/metrics` ~4.0k req/s; 483.676 istekte 0 hata. Ayrıntılar ve yerel karşılaştırma: [benchmarks/loadtest/README.md](benchmarks/loadtest/README.md).
+Uçtan uca yük testi için `benchmarks/loadtest` (bombardier) kullanılabilir. Google Cloud Shell'de (2 vCPU, 50 bağlantı, 5 sn) ölçülen sonuçlar: `/health` ~17.2k, gzip ~15.9k, `/search` ~16.1k, statik ~10.9k, `/metrics` ~4.0k req/s; 483.676 istekte 0 hata. Yerel 4 çekirdek/8 iş parçacığı çalışmasında (server 0-3, bombardier 4-7, 200 bağlantı, 8 sn): `/health` ~35.3k, gzip ~32.6k, `/users/42` ~34.0k, `/search` ~21.0k, statik ~21.8k, `POST /echo` ~26.7k, `/metrics` ~6.5k req/s; **1.423.859 istekte 0 hata**. Ayrıntılar ve karşılaştırma: [benchmarks/loadtest/README.md](benchmarks/loadtest/README.md).
 
 ## Yol haritası
 
