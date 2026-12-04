@@ -87,6 +87,97 @@ func TestRunNewModuleFlag(t *testing.T) {
 	}
 }
 
+func TestRunNewInteractive(t *testing.T) {
+	root := t.TempDir()
+	t.Chdir(root)
+
+	var stdout, stderr bytes.Buffer
+	input := strings.NewReader("demo\nexample.com/demo\n2\n")
+	if code := runWithInput([]string{"new"}, input, &stdout, &stderr); code != 0 {
+		t.Fatalf("exit code = %d, stderr = %q", code, stderr.String())
+	}
+	data, err := os.ReadFile(filepath.Join(root, "demo", "go.mod"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "module example.com/demo") {
+		t.Fatalf("go.mod = %s", data)
+	}
+	handlers, err := os.ReadFile(filepath.Join(root, "demo", "app", "handlers.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(handlers), "EchoInput") {
+		t.Fatalf("handlers.go = %s", handlers)
+	}
+}
+
+func TestRunNewInteractiveDefaults(t *testing.T) {
+	root := t.TempDir()
+	t.Chdir(root)
+
+	var stdout, stderr bytes.Buffer
+	if code := runWithInput([]string{"new"}, strings.NewReader("\n\n\n"), &stdout, &stderr); code != 0 {
+		t.Fatalf("exit code = %d, stderr = %q", code, stderr.String())
+	}
+	data, err := os.ReadFile(filepath.Join(root, "bracket-app", "go.mod"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "module example.com/bracket-app") {
+		t.Fatalf("go.mod = %s", data)
+	}
+}
+
+func TestRunNewInteractiveInvalidTemplate(t *testing.T) {
+	root := t.TempDir()
+	t.Chdir(root)
+
+	var stdout, stderr bytes.Buffer
+	input := strings.NewReader("demo\nexample.com/demo\n99\n")
+	if code := runWithInput([]string{"new"}, input, &stdout, &stderr); code != 1 {
+		t.Fatalf("exit code = %d, stderr = %q", code, stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "unknown template") {
+		t.Fatalf("stderr = %q", stderr.String())
+	}
+	if _, err := os.Stat(filepath.Join(root, "demo")); !os.IsNotExist(err) {
+		t.Fatalf("demo directory was created: %v", err)
+	}
+}
+
+func TestRunNewTemplates(t *testing.T) {
+	for _, template := range []string{"minimal", "api", "web"} {
+		t.Run(template, func(t *testing.T) {
+			target := filepath.Join(t.TempDir(), template)
+			var stdout, stderr bytes.Buffer
+			if code := run([]string{"new", "-template", template, target}, &stdout, &stderr); code != 0 {
+				t.Fatalf("exit code = %d, stderr = %q", code, stderr.String())
+			}
+			if _, err := os.Stat(filepath.Join(target, "go.mod")); err != nil {
+				t.Fatal(err)
+			}
+			if template == "web" {
+				for _, name := range []string{"app/views.go", "app/views/layout.html", "app/views/home.html"} {
+					if _, err := os.Stat(filepath.Join(target, name)); err != nil {
+						t.Fatalf("missing %s: %v", name, err)
+					}
+				}
+			}
+			generate := exec.Command("go", "generate", "./...")
+			generate.Dir = target
+			if output, err := generate.CombinedOutput(); err != nil {
+				t.Fatalf("go generate: %v\n%s", err, output)
+			}
+			build := exec.Command("go", "build", "./...")
+			build.Dir = target
+			if output, err := build.CombinedOutput(); err != nil {
+				t.Fatalf("go build: %v\n%s", err, output)
+			}
+		})
+	}
+}
+
 func TestRunNewWithoutLocalModule(t *testing.T) {
 	target := filepath.Join(t.TempDir(), "demo")
 	t.Chdir(t.TempDir())

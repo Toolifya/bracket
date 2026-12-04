@@ -141,7 +141,14 @@ go install github.com/Toolifya/bracket/cmd/bracket@latest
 
 ## Quick start
 
-Create a new project:
+Run the interactive creator:
+
+```bash
+bracket new
+```
+
+It asks for a project name, module path and template (`minimal`, `api` or `web`).
+You can also pass a directory for a non-interactive minimal project:
 
 ```bash
 bracket new ../demo

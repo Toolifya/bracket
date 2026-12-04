@@ -26,6 +26,12 @@ CLI'yi kurup yeni bir proje iskelesi oluşturmak için:
 
 ```bash
 go install github.com/Toolifya/bracket/cmd/bracket@latest
+bracket new
+```
+
+`bracket new` etkileşimli olarak proje adı, modül yolu ve şablon (`minimal`, `api` veya `web`) sorar. Doğrudan dizin vererek etkileşimsiz minimal proje de oluşturabilirsiniz:
+
+```bash
 bracket new ../demo
 cd ../demo
 go generate ./...

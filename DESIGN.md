@@ -927,7 +927,7 @@ Beş modül de stdlib üzerine kuruludur; hiçbiri runtime reflection veya üç�
 ### v1.7 — Görseller, iskele ve paylaşılan sınır (tamamlandı)
 
 - `github.com/Toolifya/bracket/imaging`: `Detect` ve `Thumbnail`; PNG/JPEG/GIF decoder'ları, bilinear ölçekleme, 50 MP sınırı ve tipli hatalar.
-- `bracket new [-module path] [-replace dir] <dir>`: `main.go`, `routes.go`, `handlers.go`, `.gitignore` ve README üreten iskele; yerel modül bulunursa `replace`, bulunmazsa yayınlanmış sürümü `require` eder. Dolu dizin reddedilir.
+- `bracket new [options] [dir]`: dizin verilirse etkileşimsiz iskele, verilmezse Vite benzeri etkileşimli oluşturucu (proje adı, modül yolu, `minimal`/`api`/`web` şablonu). Yerel modül bulunursa `replace`, bulunmazsa yayınlanmış sürümü `require` eder. Dolu dizin reddedilir.
 - `RateLimitStore` arayüzü, `MemoryRateLimitStore`, `SQLRateLimitStore`, `NewRateLimiterWithStore` ve `AllowContext`. SQL store `rate_limits` tablosunda koşullu `UPDATE` kullanır; eşzamanlı insert bir kez yeniden denenir.
 - `examples/hello` `POST /uploads/gallery` ile çoklu dosya + `imaging.Detect` akışını gösterir.
 - `cmd/bracket` `new` komutunu ve güncel kullanım metnini içerir.
@@ -1083,7 +1083,7 @@ Beş modül de stdlib üzerine kuruludur; hiçbiri runtime reflection veya üç�
 ### v1.29 — Açık kaynak yayına hazırlık (tamamlandı)
 
 - Modül yolu `bracket` → `github.com/Toolifya/bracket` olarak değiştirildi; tüm import'lar, generator çıktıları, scaffold şablonları, test modülleri ve dokümantasyon güncellendi. `bracket.Module` sabiti eklendi.
-- `bracket new`, yerel bir modül bulursa `replace`, bulamazsa yayınlanmış modülü `require` eden bir `go.mod` üretir.
+- `bracket new`, yerel bir modül bulursa `replace`, bulamazsa yayınlanmış modülü `require` eden bir `go.mod` üretir. Dizin verilmezse etkileşimli olarak proje adı, modül yolu ve şablon sorar; `api` ve `web` şablonları ek dosyalar üretir.
 - MIT lisansı, katkı rehberi, güvenlik politikası, davranış kuralları, issue/PR şablonları, Dependabot, CI, `Makefile`, `.editorconfig` ve `.gitattributes` eklendi.
 - CI; format, vet, test, race, generator, doküman bağlantıları ve sıfır bağımlılık kontrolünü çalıştırır.
 - README'ye İngilizce genel bakış, kurulum, badge'ler ve katkı/güvenlik bağlantıları eklendi. SMTP testindeki bağlantı yarışı giderildi.

@@ -33,7 +33,8 @@ go install github.com/Toolifya/bracket/cmd/bracket@latest
 ## クイックスタート
 
 ```bash
-bracket new ../demo
+bracket new                 # 対話式: 名前、モジュール、テンプレート
+bracket new ../demo         # 非対話式
 cd ../demo
 go generate ./...
 go run .

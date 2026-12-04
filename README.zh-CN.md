@@ -33,7 +33,8 @@ go install github.com/Toolifya/bracket/cmd/bracket@latest
 ## 快速开始
 
 ```bash
-bracket new ../demo
+bracket new                 # 交互式：名称、模块和模板
+bracket new ../demo         # 非交互式
 cd ../demo
 go generate ./...
 go run .

@@ -33,7 +33,8 @@ go install github.com/Toolifya/bracket/cmd/bracket@latest
 ## Démarrage rapide
 
 ```bash
-bracket new ../demo
+bracket new                 # interactif : nom, module et modèle
+bracket new ../demo         # non interactif
 cd ../demo
 go generate ./...
 go run .

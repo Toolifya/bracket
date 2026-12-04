@@ -13,6 +13,10 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
+	return runWithInput(args, os.Stdin, stdout, stderr)
+}
+
+func runWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		printUsage(stdout)
 		return 0
@@ -22,7 +26,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "generate":
 		return runGenerate(args[1:], stdout, stderr)
 	case "new":
-		return runNew(args[1:], stdout, stderr)
+		return runNew(args[1:], stdin, stdout, stderr)
 	case "serve":
 		return runServe(args[1:], stdout, stderr)
 	case "version", "--version", "-v":
@@ -43,8 +47,8 @@ func printUsage(w io.Writer) {
 
 usage:
   bracket generate [-check] [dir] generate routes, container, validation, migrations, commands, schedules, policies and views
-  bracket new [-module path] [-replace dir] <dir>
-                                    create a minimal runnable project
+  bracket new [dir]                  create a project (interactive without dir)
+  bracket new -template api <dir>    create a project non-interactively
   bracket serve [-addr host:port] [-generate] [dir]
                                     run "go run ." in a project
   bracket version                   print the framework version
