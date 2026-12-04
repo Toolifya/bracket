@@ -83,5 +83,25 @@ rendering are the heaviest endpoints; the latter should be cached or kept
 private in production. Cloud Shell is shared and ephemeral, so use these
 numbers for relative comparisons only.
 
+## Local 4-core run
+
+Environment: Intel i7-2630QM (4 cores / 8 threads), Go 1.27.4, local
+bombardier, 200 connections, 8s per endpoint. The server was pinned to CPUs
+0-3 and bombardier to CPUs 4-7, so client and server did not share cores.
+
+| Endpoint | req/s | p50 | p99 | Throughput | Requests |
+|---|---:|---:|---:|---:|---:|
+| `GET /health` | 35,337 | 3.65 ms | 28.77 ms | 18.36 MB/s | 282,805 |
+| `GET /health` + gzip | 32,559 | 4.60 ms | 26.73 ms | 19.81 MB/s | 259,798 |
+| `GET /users/42` | 34,035 | 3.76 ms | 33.79 ms | 17.62 MB/s | 272,426 |
+| `GET /search?q=ada&page=2` | 21,042 | 4.47 ms | 54.60 ms | 13.11 MB/s | 168,751 |
+| `GET /static/app.css` | 21,815 | 5.38 ms | 52.45 ms | 13.67 MB/s | 174,456 |
+| `POST /echo` | 26,734 | 4.50 ms | 43.16 ms | 16.91 MB/s | 213,317 |
+| `GET /metrics` | 6,546 | 19.23 ms | 142.03 ms | 52.48 MB/s | 52,306 |
+
+All **1,423,859** requests returned 2xx; there were no 4xx or 5xx responses.
+Gzip costs about 7.9% throughput on `/health`; search, static serving and
+metrics rendering are the heavier application paths.
+
 Endpoints measured: `/health`, `/health` with gzip, `/users/{id}`, `/search`,
 `/static/app.css`, `POST /echo` (JSON bind + validation), and `/metrics`.
