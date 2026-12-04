@@ -1,10 +1,10 @@
 # Internal pre-release changelog
 
 > This file preserves the internal development milestones before the first
-> public release. The first public release was **v1.0.0**; the current release
-> line is **v1.1.0**. See the root [CHANGELOG.md](../CHANGELOG.md) for public
-> release notes. Version numbers below are internal pre-release milestones and
-> were never published as independent releases.
+> public release. The first public release is **v1.0.0**. See the root
+> [CHANGELOG.md](../CHANGELOG.md) for public release notes. Version numbers
+> below are internal pre-release milestones and were never published as
+> independent releases.
 
 Aşağıdaki kayıtlar ilk kamu sürümü öncesi iç geliştirme geçmişini korur.
 

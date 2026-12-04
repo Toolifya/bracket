@@ -42,4 +42,4 @@ docs/
 - Mobilde açılır menü (scrim + `Esc` ile kapanır), okuma ilerleme çubuğu ve yukarı çık düğmesi.
 - Yazdırma stilleri ve `prefers-reduced-motion` desteği.
 
-İçerik `README.md`, `DESIGN.md` ve `CHANGELOG.md` ile `v1.1.0` davranışına göre hazırlanmıştır.
+İçerik `README.md`, `DESIGN.md` ve `CHANGELOG.md` ile `v1.0.0` davranışına göre hazırlanmıştır.

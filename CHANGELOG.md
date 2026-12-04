@@ -2,24 +2,16 @@
 
 Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralandırılır.
 
-## [1.1.0] - 2026-12-04
-
-### Eklenen
-
-- `middleware.ClientIP`: güvenilir proxy CIDR/IP listesiyle istemci adresini çözer. `X-Forwarded-For` (veya özel `Header`) yalnızca doğrudan eş güvenilirse okunur; zincir sağdan sola yürünür ve ilk güvenilmeyen adres seçilir. IPv4, IPv6, port ve tırnaklı değerler desteklenir.
-- `middleware.ClientIPFrom` ve `ClientIPConfig`; geçersiz başlık/proxy yapılandırması yapıcıda hata döner.
-- `ClientIPKey` artık `ClientIP` middleware'inin çözdüğü adresi otomatik kullanır; `RateLimiter` ters proxy arkasında ek yapılandırma olmadan doğru anahtarı kullanır.
-- README dosyaları İngilizce, Türkçe, Almanca, İspanyolca, Fransızca, Japonca ve Basitleştirilmiş Çince olarak ayrıldı.
-
-### Değişen
-
-- `Version` sabiti `1.1.0` oldu.
-- Güvenlik ve davranış belgelerindeki kişisel iletişim bilgileri kaldırıldı; güvenlik bildirimleri GitHub Security Advisories'e yönlendirildi.
-- `ClientIP` için tablo testleri, yapılandırma hataları, IPv6/port senaryoları ve `ClientIPKey` entegrasyon testleri eklendi.
-
 ## [1.0.0] - 2026-12-04
 
 Bracket'in ilk kamuya açık sürümü. MIT lisanslı, sıfır bağımlılıklı ve yalnızca Go standart kütüphanesi üzerine kurulu genel amaçlı bir web framework'ü.
+
+### Güvenilir proxy ve çok dilli dokümantasyon
+
+- `middleware.ClientIP`: güvenilir proxy CIDR/IP listesiyle istemci adresini çözer. `X-Forwarded-For` (veya özel `Header`) yalnızca doğrudan eş güvenilirse okunur; zincir sağdan sola yürünür ve ilk güvenilmeyen adres seçilir. IPv4, IPv6, port ve tırnaklı değerler desteklenir.
+- `middleware.ClientIPFrom` ve `ClientIPConfig`; geçersiz başlık/proxy yapılandırması yapıcıda hata döner. `ClientIPKey` çözülen adresi otomatik kullanır, böylece `RateLimiter` ters proxy arkasında doğru anahtarla çalışır.
+- README dosyaları İngilizce, Türkçe, Almanca, İspanyolca, Fransızca, Japonca ve Basitleştirilmiş Çince olarak ayrıldı.
+- Güvenlik ve davranış belgelerindeki kişisel iletişim bilgileri kaldırıldı; güvenlik bildirimleri GitHub Security Advisories'e yönlendirildi.
 
 ### HTTP çekirdeği
 
@@ -101,5 +93,6 @@ Bracket'in ilk kamuya açık sürümü. MIT lisanslı, sıfır bağımlılıklı
 ### Notlar
 
 - Modül yolu `github.com/Toolifya/bracket`.
+- `Version` sabiti `1.0.0`.
 - Go 1.24 veya üstü gerekir.
 - İlk kamu sürümü öncesi iç kilometre taşları [docs/internal-changelog.md](docs/internal-changelog.md) dosyasında korunur.

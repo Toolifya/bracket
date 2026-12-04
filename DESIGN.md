@@ -680,14 +680,10 @@ Bilinmeyen hatalar `500` olur ve ayrıntıları istemciye gönderilmez. İç hat
 - Modül yolu `github.com/Toolifya/bracket`; MIT lisansı, katkı/güvenlik/davranış belgeleri, CI, Pages ve Dependabot.
 - HTTP çekirdeği, derleme zamanı route/URL/container/config/doğrulama/form/migration/komut/görev/politika/görünüm/event üretimi.
 - Auth/session, SQL builder ve migration, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, imaging, metrics/tracing ve CLI.
-- İlk kamu sürümü öncesi iç kilometre taşları aşağıda kronolojik olarak korunur; bu numaralar yayınlanmış bağımsız sürümler değildir.
-
-### v1.1.0 — Güvenilir proxy desteği (tamamlandı)
-
-- `middleware.ClientIP` / `ClientIPConfig`: güvenilir proxy CIDR/IP listesi, özel forwarding başlığı, IPv4/IPv6/port normalizasyonu.
-- Yalnızca doğrudan eş güvenilirse forwarding başlığı okunur; zincir sağdan sola değerlendirilir. Boş `TrustedProxies` başlıkları tamamen yok sayar.
-- `ClientIPFrom` ve `ClientIPKey` entegrasyonu; `RateLimiter` çözülen istemci adresini otomatik kullanır.
+- Güvenilir proxy desteğiyle `middleware.ClientIP` / `ClientIPConfig`; IPv4/IPv6/port normalizasyonu, özel forwarding başlığı ve `ClientIPFrom`.
+- `ClientIPKey` çözülen istemci adresini otomatik kullanır; `RateLimiter` ters proxy arkasında doğru anahtarla çalışır.
 - README dosyaları yedi dile ayrıldı; güvenlik/davranış belgelerindeki kişisel iletişim bilgileri kaldırıldı.
+- İlk kamu sürümü öncesi iç kilometre taşları aşağıda kronolojik olarak korunur; bu numaralar yayınlanmış bağımsız sürümler değildir.
 
 ### v0.2 — Container ve Config (tamamlandı)
 

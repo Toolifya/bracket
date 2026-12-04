@@ -9,7 +9,7 @@
 
 Go için Laravel'den ilham alan, **derleme zamanı odaklı**, **sıfır bağımlılıklı** web framework'ü. Yalnızca Go standart kütüphanesini kullanır.
 
-> Sürüm notları: [CHANGELOG.md](CHANGELOG.md). Durum: `v1.1.0` — kararlı API. HTTP çekirdeği, derleme zamanı route/URL/container/config/doğrulama/form/migration/komut/görev/politika/görünüm/event üretimi, auth/session, `database/sql` builder'ları, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, görsel işleme, metrik/tracing ve CLI çalışıyor. Sürümleme politikası için [Sürümleme ve API kararlılığı](#sürümleme-ve-api-kararlılığı) bölümüne bakın.
+> Sürüm notları: [CHANGELOG.md](CHANGELOG.md). Durum: `v1.0.0` — kararlı API. HTTP çekirdeği, derleme zamanı route/URL/container/config/doğrulama/form/migration/komut/görev/politika/görünüm/event üretimi, auth/session, `database/sql` builder'ları, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, görsel işleme, metrik/tracing ve CLI çalışıyor. Sürümleme politikası için [Sürümleme ve API kararlılığı](#sürümleme-ve-api-kararlılığı) bölümüne bakın.
 
 ## İlkeler
 
@@ -1379,8 +1379,7 @@ Uçtan uca yük testi için `benchmarks/loadtest` (bombardier) kullanılabilir. 
 
 ## Yol haritası
 
-- `v1.0.0` — ✅ ilk kamuya açık sürüm: HTTP çekirdeği, derleme zamanı üretim, auth/session, DB/migration, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, görsel işleme, metrik/tracing ve CLI.
-- `v1.1.0` — ✅ güvenilir proxy desteğiyle `ClientIP` middleware'i ve `RateLimiter` entegrasyonu.
+- `v1.0.0` — ✅ ilk kamuya açık sürüm: HTTP çekirdeği, derleme zamanı üretim, auth/session, DB/migration, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, görsel işleme, metrik/tracing, CLI ve güvenilir proxy destekli `ClientIP`.
 - Sonraki sürümler — geriye uyumlu özellikler ve düzeltmeler; kırıcı değişiklikler yalnızca major sürümde.
 
 İlk kamu sürümü öncesi iç kilometre taşları [DESIGN.md](DESIGN.md) ve [docs/internal-changelog.md](docs/internal-changelog.md) içinde korunur. Her modül eklenmeden önce `DESIGN.md` içinde sözleşmesi tanımlanır.

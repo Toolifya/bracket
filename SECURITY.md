@@ -8,7 +8,7 @@ but no long-term support is promised.
 
 | Version | Supported |
 | --- | --- |
-| `1.1.x` | ✅ |
+| `1.0.x` | ✅ |
 | Older `1.x` | Best effort |
 
 ## Reporting a vulnerability
