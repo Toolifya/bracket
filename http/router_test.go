@@ -1,6 +1,7 @@
 package http
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -121,5 +122,23 @@ func TestRouterRegistrationPanics(t *testing.T) {
 			}()
 			test.prepare(NewRouter())
 		})
+	}
+}
+
+// TestRouterMatchesPathWithManySegments exercises paths longer than the router's
+// stack buffer so the heap-growth path stays correct.
+func TestRouterMatchesPathWithManySegments(t *testing.T) {
+	router := NewRouter()
+	router.Handle(MethodGet, "/files/{path...}", func(*Context) error { return nil })
+
+	path := "/files" + strings.Repeat("/seg", 40)
+	want := strings.TrimPrefix(strings.Repeat("/seg", 40), "/")
+
+	route, values, allowed := router.match(MethodGet, path)
+	if route == nil || len(allowed) != 0 {
+		t.Fatalf("deep path did not match: route=%v allowed=%v", route, allowed)
+	}
+	if len(values) != 1 || values[0] != want {
+		t.Fatalf("catch-all values = %#v, want [%q]", values, want)
 	}
 }

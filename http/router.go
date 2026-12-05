@@ -54,7 +54,24 @@ func (r *Router) Handle(method, rawPattern string, handler HandlerFunc, middlewa
 
 func (r *Router) match(method, requestPath string) (*Route, []string, []string) {
 	method = strings.ToUpper(strings.TrimSpace(method))
-	segments := splitRequestPath(cleanRequestPath(requestPath))
+
+	// Most request paths have only a few segments. Split into a stack buffer so
+	// the common case does not allocate a slice per request; longer paths fall
+	// back to the heap through append growth.
+	var buffer [16]string
+	segments := buffer[:0]
+	if path := cleanRequestPath(requestPath); path != "/" {
+		rest := strings.TrimPrefix(path, "/")
+		for {
+			index := strings.IndexByte(rest, '/')
+			if index < 0 {
+				segments = append(segments, rest)
+				break
+			}
+			segments = append(segments, rest[:index])
+			rest = rest[index+1:]
+		}
+	}
 
 	endpoint, values, ok := r.root.find(segments, nil)
 	if !ok {
@@ -93,13 +110,6 @@ func cleanRequestPath(p string) string {
 		p = "/" + p
 	}
 	return path.Clean(p)
-}
-
-func splitRequestPath(p string) []string {
-	if p == "/" || p == "" {
-		return nil
-	}
-	return strings.Split(strings.TrimPrefix(p, "/"), "/")
 }
 
 type node struct {
