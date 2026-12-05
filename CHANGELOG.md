@@ -7,6 +7,7 @@ Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://sem
 ### Eklenen
 
 - `bracket routes [-json] [dir]`: projedeki `//bracket:route` bildirimlerini tablo veya JSON olarak listeler.
+- `bracket doctor [dir]`: Go toolchain'ini, `go.mod` modül/go sürümünü ve üretilen dosyaların güncelliğini denetler.
 
 ### Performans
 

@@ -23,6 +23,8 @@ func runWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) int 
 	}
 
 	switch args[0] {
+	case "doctor":
+		return runDoctor(args[1:], stdout, stderr)
 	case "generate":
 		return runGenerate(args[1:], stdout, stderr)
 	case "new":
@@ -48,6 +50,7 @@ func printUsage(w io.Writer) {
 	fmt.Fprint(w, `bracket - compile-time framework for Go
 
 usage:
+  bracket doctor [dir]              check toolchain, go.mod and generated files
   bracket generate [-check] [dir] generate routes, container, validation, migrations, commands, schedules, policies and views
   bracket new [dir]                  create a project (interactive without dir)
   bracket new -template api <dir>    create a project non-interactively

@@ -70,9 +70,46 @@ type Result struct {
 
 // Stale reports whether any generated file is out of date.
 func (r Result) Stale() bool {
-	return r.Changed || r.URLsChanged || r.ContainerChanged || r.ValidationChanged || r.BindingsChanged ||
-		r.MigrationsChanged || r.CommandsChanged || r.SchedulesChanged || r.PoliciesChanged ||
-		r.ViewsChanged || r.EventsChanged
+	return len(r.StaleFiles()) > 0
+}
+
+// StaleFiles returns the generated files that are out of date.
+func (r Result) StaleFiles() []string {
+	files := make([]string, 0, 12)
+	if r.Changed {
+		files = append(files, r.Path)
+	}
+	if r.URLsChanged {
+		files = append(files, r.URLsPath)
+	}
+	if r.ContainerChanged {
+		files = append(files, r.ContainerPath)
+	}
+	if r.ValidationChanged {
+		files = append(files, r.ValidationPath)
+	}
+	if r.BindingsChanged {
+		files = append(files, r.BindingsPath)
+	}
+	if r.MigrationsChanged {
+		files = append(files, r.MigrationsPath)
+	}
+	if r.CommandsChanged {
+		files = append(files, r.CommandsPath)
+	}
+	if r.SchedulesChanged {
+		files = append(files, r.SchedulesPath)
+	}
+	if r.PoliciesChanged {
+		files = append(files, r.PoliciesPath)
+	}
+	if r.ViewsChanged {
+		files = append(files, r.ViewsPath)
+	}
+	if r.EventsChanged {
+		files = append(files, r.EventsPath)
+	}
+	return files
 }
 
 // Generate writes the generated files and reports which ones changed.
