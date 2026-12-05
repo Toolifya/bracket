@@ -17,6 +17,7 @@ func newCSRFKernel(config CSRFConfig) *http.Kernel {
 	router := http.NewRouter()
 	router.Get("/form", func(c *http.Context) error { return c.String(http.StatusOK, "%s", CSRFToken(c)) })
 	router.Post("/change", func(c *http.Context) error { return c.String(http.StatusOK, "changed") })
+	router.Post("/api/change", func(c *http.Context) error { return c.String(http.StatusOK, "api changed") })
 	router.Get("/rotate", func(c *http.Context) error {
 		token, err := RotateCSRFToken(c)
 		if err != nil {
@@ -91,6 +92,30 @@ func TestCSRFExcept(t *testing.T) {
 	}
 	if !csrfExempt("/health", []string{"/health"}) {
 		t.Fatal("exact exception did not match")
+	}
+}
+
+// TestCSRFExceptRejectsDotSegmentBypass ensures that a request which the router
+// canonicalizes to a protected path cannot use a dot segment to match an exempt
+// prefix. "/api/../change" must be treated as "/change" for the exemption check.
+func TestCSRFExceptRejectsDotSegmentBypass(t *testing.T) {
+	kernel := newCSRFKernel(CSRFConfig{Except: []string{"/api/*"}})
+
+	for _, target := range []string{"/api/../change", "/api/%2e%2e/change", "/api/v1/../../change"} {
+		request := httptest.NewRequest(http.MethodPost, target, strings.NewReader(""))
+		recorder := httptest.NewRecorder()
+		kernel.ServeHTTP(recorder, request)
+		if recorder.Code != http.StatusForbidden {
+			t.Fatalf("%s status = %d, want 403; body = %q", target, recorder.Code, recorder.Body.String())
+		}
+	}
+
+	// A genuinely exempt path still works without a token.
+	request := httptest.NewRequest(http.MethodPost, "/api/change", strings.NewReader(""))
+	recorder := httptest.NewRecorder()
+	kernel.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("exempt /api/change status = %d, want 200; body = %q", recorder.Code, recorder.Body.String())
 	}
 }
 

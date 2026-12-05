@@ -129,6 +129,17 @@ func cleanCSRFExceptions(patterns []string) []string {
 }
 
 func csrfExempt(requestPath string, patterns []string) bool {
+	if requestPath == "" {
+		return false
+	}
+	// Canonicalize exactly like the router does. Otherwise a request such as
+	// "/api/../change" would be exempt here (prefix match) but dispatched to
+	// "/change" by the router, silently bypassing CSRF for a protected handler.
+	// The prefix check avoids allocating for already-canonical paths.
+	if !strings.HasPrefix(requestPath, "/") {
+		requestPath = "/" + requestPath
+	}
+	requestPath = pathpkg.Clean(requestPath)
 	for _, pattern := range patterns {
 		if strings.HasSuffix(pattern, "/*") {
 			if strings.HasPrefix(requestPath, strings.TrimSuffix(pattern, "*")) {
