@@ -4,9 +4,13 @@ package main
 
 import "github.com/Toolifya/bracket/scheduler"
 
-// Schedules lists every task declared with //bracket:schedule,
-// ordered by name.
-var Schedules = []scheduler.Task{
-	{Name: "cleanup", Cron: "0 3 * * *", Run: CleanupTask},
-	{Name: "heartbeat", Cron: "*/15 * * * *", Run: HeartbeatTask},
+// SchedulesWith builds every task declared with //bracket:schedule,
+// ordered by name. @Controller.Method tasks are resolved through
+// container.
+func SchedulesWith(container *Container) []scheduler.Task {
+	return []scheduler.Task{
+		{Name: "audit", Cron: "0 4 * * *", Run: container.App.Audit},
+		{Name: "cleanup", Cron: "0 3 * * *", Run: CleanupTask},
+		{Name: "heartbeat", Cron: "*/15 * * * *", Run: HeartbeatTask},
+	}
 }
