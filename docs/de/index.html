@@ -174,7 +174,7 @@ return stream.Send("progress", map[string]int{"percent": 50})</code></pre></div>
         <h2>Binding und Validierung</h2>
         <ul>
           <li><code>BindJSON</code>, <code>BindForm</code>, <code>BindQuery</code>.</li>
-          <li>Multipart-Uploads mit <code>FormFile</code> und <code>FormFiles</code>.</li>
+          <li>Multipart-Uploads mit <code>FormFile</code> und <code>FormFiles</code> sowie speicherschonendes Streaming über <code>FormFileStream</code>.</li>
           <li>Generierte Regeln: <code>required</code>, <code>min/max</code>, <code>email</code>, <code>url</code>, <code>uuid</code>, <code>gt/lt</code>, <code>eqfield/nefield</code>, verschachtelte Structs, Slices, Maps und Pointer.</li>
           <li>Fehler-Schlüssel verwenden zuerst <code>json</code>, dann <code>form</code>, dann den Go-Feldnamen. Nicht erforderliche Felder überspringen andere Regeln, wenn sie null/leer sind; füge <code>required</code> hinzu, wenn <code>min/max</code> auch bei null gelten soll.</li>
         </ul>

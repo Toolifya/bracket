@@ -2,6 +2,13 @@
 
 Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralandırılır.
 
+## [Yayınlanmadı]
+
+### Eklenen
+
+- `http.Context.FormFileStream`: multipart dosya yüklemelerini forma çözümlemeden doğrudan bir `io.Writer`'a akıtır; gövde tamamen bellekte önbelleğe alınmaz. `FileStream` alanları `Field`, `Filename`, `ContentType` ve `Size`'dır. `maxBytes` aşımı `ErrBodyTooLarge` (413), eksik alan `ErrFileNotFound` (400), desteklenmeyen içerik türü `415` ile eşlenir. Aynı istekte `FormFile`/`FormFiles` ile karıştırılmamalıdır.
+- `http.ErrNilWriter` sentinel hatası.
+
 ## [1.1.1] - 2026-12-05
 
 ### Düzeltilen

@@ -686,11 +686,34 @@ func Upload(c *http.Context) error {
 }
 ```
 
+Daha büyük dosyalar için `FormFileStream`, gövdeyi forma çözümlemeden doğrudan bir `io.Writer`'a akıtır; sınır aşımında `ErrBodyTooLarge` döner:
+
+```go
+func UploadStream(c *http.Context) error {
+	f, err := os.CreateTemp("", "upload-*")
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	info, err := c.FormFileStream("avatar", 50<<20, f)
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusCreated, map[string]any{
+		"name": info.Filename,
+		"type": info.ContentType,
+		"size": info.Size,
+	})
+}
+```
+
 - `http.File` alanları: `Name` (form alanı), `Filename` (istemci adı; dizin ve kontrol karakterlerinden arındırılmış), `ContentType` ve `Size`.
 - `Open` akış olarak okur, `Bytes(limit)` belleğe alır (`DefaultMaxFileBytes` 10 MiB), `Save(dir)` arındırılmış adla yazar ve **mevcut dosyanın üzerine yazmaz**; benzersiz bir ad gerekiyorsa `Open` ile kendi depolama stratejinizi kullanın.
 - `DetectContentType`, bildirilen tür genel ise ilk 512 baytı koklar ve `text/html` sonucunu asla döndürmez.
 - Multipart gövde de aynı 10 MiB sınırına tabidir; aşım `413`, eksik dosya `400` (`ErrFileNotFound`), bozuk multipart `400`, desteklenmeyen içerik türü `415` olur.
 - `FormFile`/`FormFiles`, multipart olmayan isteklerde hata yerine dosya yokmuş gibi davranır. `MultipartForm` ve `ParseMultipartForm` ayrıştırılmış formu istek üzerinde önbelleğe alır.
+- `FormFileStream(field, maxBytes, dst)`, gövdeyi forma çözümlemeden `dst` yazıcısına akıtır ve `FileStream` (`Field`, `Filename`, `ContentType`, `Size`) döner. `maxBytes` aşımı `ErrBodyTooLarge` (413), eksik alan `ErrFileNotFound` (400), desteklenmeyen içerik türü `415` olur. Aynı istekte `FormFile`/`FormFiles` ile karıştırılmamalıdır.
 - Dosya türü, boyutu ve içeriği uygulama tarafından ayrıca doğrulanmalıdır. `Save` yalnızca yol kaçışını engeller; kötü amaçlı dosya içeriğini temizlemez.
 
 ## Veritabanı ve Migration

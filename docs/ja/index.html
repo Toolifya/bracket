@@ -174,7 +174,7 @@ return stream.Send("progress", map[string]int{"percent": 50})</code></pre></div>
         <h2>バインディングとバリデーション</h2>
         <ul>
           <li><code>BindJSON</code>、<code>BindForm</code>、<code>BindQuery</code>。</li>
-          <li><code>FormFile</code> と <code>FormFiles</code> によるマルチパートアップロード。</li>
+          <li><code>FormFile</code> と <code>FormFiles</code> によるマルチパートアップロード、および <code>FormFileStream</code> によるメモリ効率の良いストリーミング。</li>
           <li>生成されるルール：<code>required</code>、<code>min/max</code>、<code>email</code>、<code>url</code>、<code>uuid</code>、<code>gt/lt</code>、<code>eqfield/nefield</code>、ネストした構造体、スライス、マップ、ポインタ。</li>
           <li>エラーキーは <code>json</code>、次に <code>form</code>、次に Go のフィールド名を使用します。必須でないフィールドはゼロ値/空のとき他のルールをスキップします。ゼロ値でも <code>min/max</code> を適用したい場合は <code>required</code> を追加してください。</li>
         </ul>

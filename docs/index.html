@@ -594,6 +594,18 @@ kernel.SetErrorHandler(http.HTMLErrorHandler)</code></pre></div>
 	}
 	return c.JSON(http.StatusCreated, map[string]string{"path": path})
 }</code></pre></div>
+        <p>Büyük yüklemeler için <code>FormFileStream</code>, gövdeyi forma çözümlemeden doğrudan bir <code>io.Writer</code>'a akıtır ve <code>FileStream</code> döner.</p>
+        <div class="code"><pre><code class="language-go">f, err := os.CreateTemp("", "upload-*")
+if err != nil {
+	return err
+}
+defer f.Close()
+
+info, err := c.FormFileStream("avatar", 50&lt;&lt;20, f)
+if err != nil {
+	return err
+}
+return c.JSON(http.StatusCreated, info)</code></pre></div>
         <div class="callout warn">
           <strong>Yükleme güvenliği.</strong> <code>Filename</code> dizin ve kontrol karakterlerinden arındırılır, <code>Save</code> mevcut dosyanın üzerine yazmaz ve <code>DetectContentType</code> HTML'i etkisizleştirir. Dosya türü ve boyutu yine uygulama tarafından doğrulanmalıdır. Gövde 10 MiB sınırına tabidir (<code>413</code>); <code>BodyLimit</code> ile daha dar bir üst sınır konabilir.
         </div>
