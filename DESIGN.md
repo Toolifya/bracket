@@ -701,11 +701,23 @@ return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
 
 ## 7. Yol Haritası
 
+### v1.1.1 — Sürüm sabiti düzeltmesi (tamamlandı)
+
+- `bracket.Version` ve dokümantasyon sürüm etiketleri yayınlanan sürümle eşitlendi.
+- `v1.0.0` ve `v1.1.0` etiketleri geriye dönük olarak sabit tutulur.
+
+### v1.1.0 — Container tabanlı handler'lar ve çok dilli dokümantasyon (tamamlandı)
+
+- `@Controller.Method` route sözdizimi ve `RegisterRoutesWith(router, container)` ile container tabanlı handler çözümü.
+- `http.HTMLErrorHandler`, `CSRFConfig.Except` ve doğrulama hata anahtarlarında `form` fallback'i.
+- Etkileşimli `bracket new` şablonları (`minimal`, `api`, `web`) ve yayınlanmış modül için `go mod download` adımı.
+- Statik dokümantasyona dil seçici ve tüm dillerde aynı sidebar/bölüm yapısı.
+- Ek HTTP durum sabitleri.
+
 ### v1.0.0 — İlk kamuya açık sürüm (tamamlandı)
 
 - Modül yolu `github.com/Toolifya/bracket`; MIT lisansı, katkı/güvenlik/davranış belgeleri, CI, Pages ve Dependabot.
 - HTTP çekirdeği, derleme zamanı route/URL/container/config/doğrulama/form/migration/komut/görev/politika/görünüm/event üretimi.
-- `@Controller.Method` route sözdizimi ve `RegisterRoutesWith` ile container tabanlı handler çözümü.
 - Auth/session, SQL builder ve migration, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, imaging, metrics/tracing ve CLI.
 - Güvenilir proxy desteğiyle `middleware.ClientIP` / `ClientIPConfig`; IPv4/IPv6/port normalizasyonu, özel forwarding başlığı ve `ClientIPFrom`.
 - `ClientIPKey` çözülen istemci adresini otomatik kullanır; `RateLimiter` ters proxy arkasında doğru anahtarla çalışır.

@@ -16,7 +16,7 @@
       <span class="brand-mark">{</span>
       <span class="brand-name">bracket</span>
       <span class="brand-mark">}</span>
-      <span class="version-badge">v1.0.0</span>
+      <span class="version-badge">v1.1.1</span>
     </a>
     <div class="topbar-actions">
       <label class="search">
@@ -89,7 +89,7 @@
           <span class="pill">nur Standardbibliothek</span>
           <span class="pill">keine Reflection</span>
           <span class="pill">Go 1.24+</span>
-          <span class="pill">v1.0.0</span>
+          <span class="pill">v1.1.1</span>
         </div>
       </section>
 
@@ -174,7 +174,7 @@ return stream.Send("progress", map[string]int{"percent": 50})</code></pre></div>
         <h2>Binding und Validierung</h2>
         <ul>
           <li><code>BindJSON</code>, <code>BindForm</code>, <code>BindQuery</code>.</li>
-          <li>Multipart-Uploads mit <code>FormFile</code> und <code>FormFiles</code>.</li>
+          <li>Multipart-Uploads mit <code>FormFile</code> und <code>FormFiles</code> sowie speicherschonendes Streaming über <code>FormFileStream</code>.</li>
           <li>Generierte Regeln: <code>required</code>, <code>min/max</code>, <code>email</code>, <code>url</code>, <code>uuid</code>, <code>gt/lt</code>, <code>eqfield/nefield</code>, verschachtelte Structs, Slices, Maps und Pointer.</li>
           <li>Fehler-Schlüssel verwenden zuerst <code>json</code>, dann <code>form</code>, dann den Go-Feldnamen. Nicht erforderliche Felder überspringen andere Regeln, wenn sie null/leer sind; füge <code>required</code> hinzu, wenn <code>min/max</code> auch bei null gelten soll.</li>
         </ul>
@@ -310,7 +310,7 @@ return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
           <span class="brand-name">bracket</span>
           <span class="brand-mark">}</span>
         </a>
-        <span>v1.0.0 · nur Go-Standardbibliothek · auf Compile-Zeit ausgerichtet</span>
+        <span>v1.1.1 · nur Go-Standardbibliothek · auf Compile-Zeit ausgerichtet</span>
         <span class="footer-links">
           <a href="https://github.com/Toolifya/bracket">GitHub</a> ·
           <a href="https://github.com/Toolifya/bracket/blob/HEAD/CONTRIBUTING.md">Mitwirken</a> ·

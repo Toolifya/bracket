@@ -16,6 +16,10 @@ var ErrNilRequest = errors.New("http: nil request")
 // ErrNilBody is returned when a request has no readable body.
 var ErrNilBody = errors.New("http: nil request body")
 
+// ErrNilWriter is returned when a streaming helper receives a nil destination
+// writer.
+var ErrNilWriter = errors.New("http: nil writer")
+
 // ErrBodyTooLarge is returned when a request body exceeds the configured
 // limit. AsError maps it to 413.
 var ErrBodyTooLarge = errors.New("http: request body too large")
