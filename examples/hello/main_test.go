@@ -50,17 +50,27 @@ func TestExampleCommands(t *testing.T) {
 }
 
 func TestExampleSchedules(t *testing.T) {
-	if len(Schedules) != 2 {
-		t.Fatalf("schedules = %d, want 2", len(Schedules))
+	container, err := NewContainer()
+	if err != nil {
+		t.Fatalf("NewContainer: %v", err)
 	}
-	if Schedules[0].Name != "cleanup" || Schedules[0].Cron != "0 3 * * *" {
-		t.Errorf("schedule = %#v", Schedules[0])
+	schedules := SchedulesWith(container)
+	if len(schedules) != 3 {
+		t.Fatalf("schedules = %d, want 3", len(schedules))
 	}
-	if Schedules[1].Name != "heartbeat" || Schedules[1].Cron != "*/15 * * * *" {
-		t.Errorf("schedule = %#v", Schedules[1])
+	if schedules[0].Name != "audit" || schedules[0].Cron != "0 4 * * *" {
+		t.Errorf("schedule = %#v", schedules[0])
 	}
-	if Schedules[0].Run == nil || Schedules[1].Run == nil {
-		t.Error("scheduled task handler is nil")
+	if schedules[1].Name != "cleanup" || schedules[1].Cron != "0 3 * * *" {
+		t.Errorf("schedule = %#v", schedules[1])
+	}
+	if schedules[2].Name != "heartbeat" || schedules[2].Cron != "*/15 * * * *" {
+		t.Errorf("schedule = %#v", schedules[2])
+	}
+	for _, schedule := range schedules {
+		if schedule.Run == nil {
+			t.Errorf("scheduled task %s handler is nil", schedule.Name)
+		}
 	}
 }
 
@@ -76,13 +86,21 @@ func TestExampleConsoleRegistry(t *testing.T) {
 }
 
 func TestExampleSchedulerRegistry(t *testing.T) {
-	scheduler, err := scheduler.New(Schedules...)
+	container, err := NewContainer()
+	if err != nil {
+		t.Fatalf("NewContainer: %v", err)
+	}
+	scheduler, err := scheduler.New(SchedulesWith(container)...)
 	if err != nil {
 		t.Fatalf("scheduler.New: %v", err)
 	}
 	due := scheduler.Due(time.Date(2024, 3, 4, 3, 0, 0, 0, time.UTC))
 	if len(due) != 2 || due[0].Name != "cleanup" || due[1].Name != "heartbeat" {
-		t.Fatalf("due = %#v", due)
+		t.Fatalf("due at 03:00 = %#v", due)
+	}
+	due = scheduler.Due(time.Date(2024, 3, 4, 4, 0, 0, 0, time.UTC))
+	if len(due) != 2 || due[0].Name != "audit" || due[1].Name != "heartbeat" {
+		t.Fatalf("due at 04:00 = %#v", due)
 	}
 }
 
@@ -200,21 +218,29 @@ func TestExampleBindForm(t *testing.T) {
 }
 
 func TestExamplePolicies(t *testing.T) {
-	if len(Policies) != 1 || Policies[0].Name != "admin" {
-		t.Fatalf("policies = %#v", Policies)
+	container, err := NewContainer()
+	if err != nil {
+		t.Fatalf("NewContainer: %v", err)
+	}
+	policies := PoliciesWith(container)
+	if len(policies) != 2 || policies[0].Name != "admin" || policies[1].Name != "editor" {
+		t.Fatalf("policies = %#v", policies)
 	}
 	ctx := context.Background()
-	if err := CheckPolicy(ctx, &auth.User{ID: "1", Roles: []string{"admin"}}, "admin"); err != nil {
+	if err := CheckPolicyWith(ctx, container, &auth.User{ID: "1", Roles: []string{"admin"}}, "admin"); err != nil {
 		t.Fatalf("admin = %v", err)
 	}
-	if err := CheckPolicy(ctx, &auth.User{ID: "1"}, "admin"); !errors.Is(err, auth.ErrForbidden) {
+	if err := CheckPolicyWith(ctx, container, &auth.User{ID: "1"}, "admin"); !errors.Is(err, auth.ErrForbidden) {
 		t.Fatalf("non-admin = %v", err)
 	}
-	if err := CheckPolicy(ctx, nil, "admin"); !errors.Is(err, auth.ErrUnauthenticated) {
+	if err := CheckPolicyWith(ctx, container, nil, "admin"); !errors.Is(err, auth.ErrUnauthenticated) {
 		t.Fatalf("anonymous = %v", err)
 	}
+	if err := CheckPolicyWith(ctx, container, &auth.User{ID: "2", Roles: []string{"editor"}}, "editor"); err != nil {
+		t.Fatalf("editor = %v", err)
+	}
 	var unknown *auth.UnknownPolicyError
-	if err := CheckPolicy(ctx, nil, "missing"); !errors.As(err, &unknown) {
+	if err := CheckPolicyWith(ctx, container, nil, "missing"); !errors.As(err, &unknown) {
 		t.Fatalf("missing = %v", err)
 	}
 }
