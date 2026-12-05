@@ -755,7 +755,23 @@ query, args, err := database.SelectRaw("users.id", "COUNT(posts.id)").
 
 `SelectRaw`/`RawColumns`, `COUNT(...)` gibi sabit ifadeler için doğrulamasız kaçış kapısıdır; değerler yine parametre olarak bağlanır. Yalnızca güvenilir sabit SQL ile kullanın.
 
-Filtre yardımcıları: `WhereNe`, `WhereGt`/`WhereGte`/`WhereLt`/`WhereLte` ve `WhereContains`. `WhereContains` LIKE jokerlerini kaçırır; kullanıcı araması `%`/`_` ile genişleyemez.
+Filtre yardımcıları: `WhereNe`, `WhereGt`/`WhereGte`/`WhereLt`/`WhereLte`, `WhereNotIn`, `WhereBetween`/`WhereNotBetween`, `WhereLike`/`WhereNotLike` ve `WhereContains`. `WhereContains` LIKE jokerlerini kaçırır; kullanıcı araması `%`/`_` ile genişleyemez.
+
+Dialect'ler: `Question` SQLite, `Dollar` PostgreSQL, `Backtick` MySQL ve `Bracket` SQL Server içindir; `Quote` tanımlayıcıları dialect'e göre kaçırır. Builder'lar `DISTINCT`, CTE (`With`), `UNION`/`UNION ALL`, `RIGHT`/`FULL JOIN`, `FOR UPDATE`/`FOR SHARE` ve çoklu satır INSERT destekler. Upsert için `OnConflict(...).DoUpdate(...)`/`DoNothing()` (PostgreSQL/SQLite) veya `OnDuplicateKey(...)` (MySQL); `Returning(...)` PostgreSQL/SQLite'ta eklenen/güncellenen satırları döner. `database.Expr`, güvenilir sabit ham SQL ifadeleri içindir:
+
+```go
+database.InsertInto("users").Columns("id", "name").Values(1, "Ada").
+	OnConflict("id").DoUpdate("name", database.Expr("excluded.name"))
+```
+
+`Get` ve `All`, satırları struct'lara (`db`, sonra `json` etiketi, sonra alan adı; büyük/küçük harf duyarsız) veya skalerlere tarar; bilinmeyen kolonlar atlanır, NULL için pointer alanlar `nil` kalır:
+
+```go
+var users []User
+err := database.All(ctx, db, &users, "SELECT id, name FROM users WHERE active = ?", true)
+```
+
+Session, cache ve rate limiter SQL store'ları `NewSQLStoreWith(exec)` / `NewSQLRateLimitStoreWith(exec)` ile transaction içinde de çalışır. `Purge` süresi dolmuş kayıtları siler; cache `Len`, rate limiter `Reset` sunar.
 
 Sayfalama için `database.NewPage` ve `SelectBuilder.Paginate` kullanılır; boyut varsayılan 20, üst sınır 100'dür:
 

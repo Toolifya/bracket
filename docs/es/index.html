@@ -213,10 +213,17 @@ type Config struct {
       <section id="database">
         <h2>Base de datos y migraciones</h2>
         <ul>
-          <li>Gestión de conexiones con <code>database/sql</code>.</li>
-          <li>Constructores SQL puros: SELECT, INSERT, UPDATE, DELETE, JOIN, GROUP BY, HAVING, filtros y paginación.</li>
+          <li>Gestión de conexiones <code>database/sql</code>.</li>
+          <li>Builders SQL puros: SELECT, INSERT, UPDATE, DELETE, joins, CTEs, uniones, <code>DISTINCT</code>, <code>BETWEEN</code>/<code>LIKE</code>/<code>NOT IN</code>, bloqueo de filas, upsert, <code>RETURNING</code> y <code>Expr</code>.</li>
+          <li>Dialectos: <code>Question</code> (SQLite), <code>Dollar</code> (PostgreSQL), <code>Backtick</code> (MySQL) y <code>Bracket</code> (SQL Server).</li>
+          <li><code>Get</code> / <code>All</code> escanean filas en structs o escalares.</li>
           <li>Migraciones generadas y <code>MigrateFromEnv</code>.</li>
         </ul>
+        <div class="code"><pre><code class="language-go">database.InsertInto("users").Columns("id", "name").Values(1, "Ada").
+	OnConflict("id").DoUpdate("name", database.Expr("excluded.name"))
+
+var users []User
+err := database.All(ctx, db, &users, "SELECT id, name FROM users")</code></pre></div>
         <div class="code"><pre><code class="language-go">//bracket:migration 0001_init
 func Init(ctx context.Context, tx *database.Tx) error {
 	return nil

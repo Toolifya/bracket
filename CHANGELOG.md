@@ -9,6 +9,13 @@ Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://sem
 - `//bracket:listener EVENT -> @Controller.Method` container biçimi. Container listener içeren paketlerde `NewEvents()` yerine `NewEventsWith(container)` üretilir; tümü düz olan paketlerde mevcut `NewEvents()` korunur.
 - `bracket new -template web` artık `//bracket:inject` bir `HomeController` ve `@HomeController.Index` route'u üretir; yeni projeler container tabanlı handler desenini ilk çalıştırmada gösterir. `/health` düz paket fonksiyonu olarak kalır.
 
+### Veritabanı
+
+- SQL builder'ları tamamlandı: `DISTINCT`, CTE (`With`), `UNION`/`UNION ALL`, `RIGHT`/`FULL JOIN`, `WhereNotIn`/`WhereBetween`/`WhereLike`, `FOR UPDATE`/`FOR SHARE`, upsert (`OnConflict`/`OnDuplicateKey`), `Returning` ve `Expr`.
+- Yeni dialect'ler: `Backtick` (MySQL) ve `Bracket` (SQL Server); `Question`/`Dollar`/`Backtick`/`Bracket` için güvenli tanımlayıcı kaçışı.
+- `database.Get` / `database.All` ile struct/skaler satır tarama (`db`/`json` etiketleri, gömülü struct, pointer ve `sql.Scanner` alanları).
+- SQL store'ları: `NewSQLStoreWith` / `NewSQLRateLimitStoreWith` ile transaction uyumu; session/cache `Purge`, cache `Len`, rate limiter `Reset`.
+
 ## [1.3.0] - 2026-12-05
 
 ### Eklenen

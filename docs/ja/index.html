@@ -213,10 +213,17 @@ type Config struct {
       <section id="database">
         <h2>データベースとマイグレーション</h2>
         <ul>
-          <li><code>database/sql</code> の接続管理。</li>
-          <li>純粋な SQL ビルダー：SELECT、INSERT、UPDATE、DELETE、JOIN、GROUP BY、HAVING、フィルタ、ページネーション。</li>
+          <li><code>database/sql</code> による接続管理。</li>
+          <li>純粋な SQL ビルダー: SELECT、INSERT、UPDATE、DELETE、JOIN、CTE、UNION、<code>DISTINCT</code>、<code>BETWEEN</code>/<code>LIKE</code>/<code>NOT IN</code>、行ロック、upsert、<code>RETURNING</code>、<code>Expr</code>。</li>
+          <li>ダイアレクト: <code>Question</code> (SQLite)、<code>Dollar</code> (PostgreSQL)、<code>Backtick</code> (MySQL)、<code>Bracket</code> (SQL Server)。</li>
+          <li><code>Get</code> / <code>All</code> は行を struct またはスカラーにスキャンします。</li>
           <li>生成されるマイグレーションと <code>MigrateFromEnv</code>。</li>
         </ul>
+        <div class="code"><pre><code class="language-go">database.InsertInto("users").Columns("id", "name").Values(1, "Ada").
+	OnConflict("id").DoUpdate("name", database.Expr("excluded.name"))
+
+var users []User
+err := database.All(ctx, db, &users, "SELECT id, name FROM users")</code></pre></div>
         <div class="code"><pre><code class="language-go">//bracket:migration 0001_init
 func Init(ctx context.Context, tx *database.Tx) error {
 	return nil

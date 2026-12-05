@@ -13,12 +13,14 @@ const (
 	updateRateLimits = "UPDATE rate_limits SET hits = CASE WHEN reset_at <= ? THEN 1 ELSE hits + 1 END, reset_at = CASE WHEN reset_at <= ? THEN ? ELSE reset_at END WHERE bucket = ?"
 	insertRateLimits = "INSERT INTO rate_limits (bucket, hits, reset_at) VALUES (?, 1, ?)"
 	selectRateLimits = "SELECT hits, reset_at FROM rate_limits WHERE bucket = ?"
+	purgeRateLimits  = "DELETE FROM rate_limits WHERE reset_at <= ?"
+	resetRateLimits  = "DELETE FROM rate_limits WHERE bucket = ?"
 )
 
 // SQLRateLimitStore shares fixed-window counters through a database table. It
 // uses the fixed rate_limits table and is safe for multiple processes.
 type SQLRateLimitStore struct {
-	db *database.DB
+	db database.Executor
 }
 
 // NewSQLRateLimitStore creates a store around db. A nil database panics.
@@ -27,6 +29,15 @@ func NewSQLRateLimitStore(db *database.DB) *SQLRateLimitStore {
 		panic("middleware: nil database")
 	}
 	return &SQLRateLimitStore{db: db}
+}
+
+// NewSQLRateLimitStoreWith creates a store around any executor, including a
+// transaction obtained from database.DB.Transaction. A nil executor panics.
+func NewSQLRateLimitStoreWith(exec database.Executor) *SQLRateLimitStore {
+	if exec == nil {
+		panic("middleware: nil database")
+	}
+	return &SQLRateLimitStore{db: exec}
 }
 
 // Ensure creates the rate_limits table when it does not exist.
@@ -93,6 +104,45 @@ func (s *SQLRateLimitStore) Increment(ctx context.Context, key string, now time.
 		return 0, time.Time{}, fmt.Errorf("middleware: rate limit read: %w", err)
 	}
 	return int(hits), time.Unix(resetAt, 0), nil
+}
+
+// Purge removes expired rate-limit windows and returns the number deleted.
+func (s *SQLRateLimitStore) Purge(ctx context.Context, now time.Time) (int, error) {
+	if s == nil || s.db == nil {
+		return 0, ErrNilRateLimitStore
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+	result, err := s.db.Exec(ctx, purgeRateLimits, now.Unix())
+	if err != nil {
+		return 0, fmt.Errorf("middleware: rate limit purge: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return 0, fmt.Errorf("middleware: rate limit purge: %w", err)
+	}
+	return int(affected), nil
+}
+
+// Reset removes one rate-limit window so the next request starts fresh.
+func (s *SQLRateLimitStore) Reset(ctx context.Context, key string) error {
+	if s == nil || s.db == nil {
+		return ErrNilRateLimitStore
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if _, err := s.db.Exec(ctx, resetRateLimits, key); err != nil {
+		return fmt.Errorf("middleware: rate limit reset: %w", err)
+	}
+	return nil
 }
 
 var (

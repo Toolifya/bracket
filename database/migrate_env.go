@@ -14,8 +14,9 @@ import (
 //
 //	DATABASE_DRIVER   driver name (default "sqlite")
 //	DATABASE_DSN      required connection string
-//	DATABASE_DIALECT  "question" (default), "sqlite", "mysql",
-//	                  "dollar", "postgres" or "postgresql"
+//	DATABASE_DIALECT  "question" (default), "sqlite", "mysql" / "backtick",
+//	                  "dollar" / "postgres" / "postgresql", or
+//	                  "sqlserver" / "mssql" / "bracket"
 //
 // The driver must be imported (and registered) by the application.
 func MigrateFromEnv(ctx context.Context, migrations []Migration) ([]string, error) {
@@ -41,10 +42,14 @@ func MigrateFromEnv(ctx context.Context, migrations []Migration) ([]string, erro
 
 func dialectFromEnv(value string) (Dialect, error) {
 	switch strings.ToLower(strings.TrimSpace(value)) {
-	case "", "question", "sqlite", "mysql":
+	case "", "question", "sqlite":
 		return Question{}, nil
+	case "mysql", "backtick":
+		return Backtick{}, nil
 	case "dollar", "postgres", "postgresql":
 		return Dollar{}, nil
+	case "sqlserver", "mssql", "bracket":
+		return Bracket{}, nil
 	default:
 		return nil, fmt.Errorf("database: unknown DATABASE_DIALECT %q", value)
 	}

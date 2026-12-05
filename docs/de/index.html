@@ -214,9 +214,16 @@ type Config struct {
         <h2>Datenbank und Migrationen</h2>
         <ul>
           <li><code>database/sql</code>-Verbindungsverwaltung.</li>
-          <li>Reine SQL-Builder: SELECT, INSERT, UPDATE, DELETE, JOIN, GROUP BY, HAVING, Filter und Paginierung.</li>
+          <li>Reine SQL-Builder: SELECT, INSERT, UPDATE, DELETE, Joins, CTEs, Unions, <code>DISTINCT</code>, <code>BETWEEN</code>/<code>LIKE</code>/<code>NOT IN</code>, Zeilensperren, Upsert, <code>RETURNING</code> und <code>Expr</code>.</li>
+          <li>Dialekte: <code>Question</code> (SQLite), <code>Dollar</code> (PostgreSQL), <code>Backtick</code> (MySQL) und <code>Bracket</code> (SQL Server).</li>
+          <li><code>Get</code> / <code>All</code> scannen Zeilen in Structs oder Skalare.</li>
           <li>Generierte Migrationen und <code>MigrateFromEnv</code>.</li>
         </ul>
+        <div class="code"><pre><code class="language-go">database.InsertInto("users").Columns("id", "name").Values(1, "Ada").
+	OnConflict("id").DoUpdate("name", database.Expr("excluded.name"))
+
+var users []User
+err := database.All(ctx, db, &users, "SELECT id, name FROM users")</code></pre></div>
         <div class="code"><pre><code class="language-go">//bracket:migration 0001_init
 func Init(ctx context.Context, tx *database.Tx) error {
 	return nil

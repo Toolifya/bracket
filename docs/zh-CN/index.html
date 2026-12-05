@@ -214,9 +214,16 @@ type Config struct {
         <h2>数据库与迁移</h2>
         <ul>
           <li><code>database/sql</code> 连接管理。</li>
-          <li>纯 SQL 构建器：SELECT、INSERT、UPDATE、DELETE、JOIN、GROUP BY、HAVING、过滤和分页。</li>
+          <li>纯 SQL 构建器：SELECT、INSERT、UPDATE、DELETE、JOIN、CTE、UNION、<code>DISTINCT</code>、<code>BETWEEN</code>/<code>LIKE</code>/<code>NOT IN</code>、行锁、upsert、<code>RETURNING</code> 和 <code>Expr</code>。</li>
+          <li>方言：<code>Question</code>（SQLite）、<code>Dollar</code>（PostgreSQL）、<code>Backtick</code>（MySQL）和 <code>Bracket</code>（SQL Server）。</li>
+          <li><code>Get</code> / <code>All</code> 将行扫描到 struct 或标量。</li>
           <li>生成的迁移和 <code>MigrateFromEnv</code>。</li>
         </ul>
+        <div class="code"><pre><code class="language-go">database.InsertInto("users").Columns("id", "name").Values(1, "Ada").
+	OnConflict("id").DoUpdate("name", database.Expr("excluded.name"))
+
+var users []User
+err := database.All(ctx, db, &users, "SELECT id, name FROM users")</code></pre></div>
         <div class="code"><pre><code class="language-go">//bracket:migration 0001_init
 func Init(ctx context.Context, tx *database.Tx) error {
 	return nil

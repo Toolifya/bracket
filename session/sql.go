@@ -17,13 +17,14 @@ const (
 	updateSession = "UPDATE sessions SET data = ?, expires_at = ? WHERE id = ?"
 	insertSession = "INSERT INTO sessions (id, data, expires_at) VALUES (?, ?, ?)"
 	deleteSession = "DELETE FROM sessions WHERE id = ?"
+	purgeSessions = "DELETE FROM sessions WHERE expires_at <= ?"
 )
 
 // SQLStore persists sessions in a table with (id, data, expires_at). Tablo adı
 // sabittir; böylece store dinamik SQL kimliği kabul etmez. Ensure ile tablo
 // bir kez oluşturulur.
 type SQLStore struct {
-	db  *database.DB
+	db  database.Executor
 	now func() time.Time
 }
 
@@ -33,6 +34,15 @@ func NewSQLStore(db *database.DB) *SQLStore {
 		panic("session: nil database")
 	}
 	return &SQLStore{db: db, now: time.Now}
+}
+
+// NewSQLStoreWith creates a store around any executor, including a transaction
+// obtained from database.DB.Transaction. exec nil ise panic eder.
+func NewSQLStoreWith(exec database.Executor) *SQLStore {
+	if exec == nil {
+		panic("session: nil database")
+	}
+	return &SQLStore{db: exec, now: time.Now}
 }
 
 // Ensure creates the sessions table when it does not exist.
@@ -124,6 +134,25 @@ func (s *SQLStore) Delete(ctx context.Context, id string) error {
 		return fmt.Errorf("session: delete: %w", err)
 	}
 	return nil
+}
+
+// Purge removes expired sessions and returns the number deleted.
+func (s *SQLStore) Purge(ctx context.Context) (int, error) {
+	if s == nil || s.db == nil {
+		return 0, ErrNilStore
+	}
+	if err := contextError(ctx); err != nil {
+		return 0, err
+	}
+	result, err := s.db.Exec(ctx, purgeSessions, s.clock().Unix())
+	if err != nil {
+		return 0, fmt.Errorf("session: purge: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return 0, fmt.Errorf("session: purge: %w", err)
+	}
+	return int(affected), nil
 }
 
 func (s *SQLStore) clock() time.Time {
