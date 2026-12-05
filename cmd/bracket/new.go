@@ -496,9 +496,10 @@ const routesWebTemplate = `package app
 //go:generate go mod download __BRACKET_MODULE__
 //go:generate go run __BRACKET_MODULE__/cmd/bracket generate .
 
-// Route annotations become a static table at generation time.
+// Route annotations become a static table at generation time. @HomeController
+// resolves the handler through the generated container.
 //
-//bracket:route GET / -> Home
+//bracket:route GET / -> @HomeController.Index
 //bracket:route GET /health -> Health
 `
 
@@ -534,17 +535,37 @@ import (
 	"github.com/Toolifya/bracket/http"
 )
 
+// Greeter is provided once by the generated container and shared by every
+// controller that asks for it.
+type Greeter struct {
+	Message string
+}
+
+//bracket:provide
+func NewGreeter() *Greeter {
+	return &Greeter{Message: "hello from __MODULE__"}
+}
+
+// HomeController receives its dependency through the container. The route
+// annotation binds it with @HomeController.Index; bracket generate resolves it
+// through container_gen.go with no runtime reflection.
+//
+//bracket:inject
+type HomeController struct {
+	Greeter *Greeter
+}
+
 var views = sync.OnceValues(NewViews)
 
-// Home renders the generated home view inside the layout.
-func Home(c *http.Context) error {
+// Index renders the generated home view inside the layout.
+func (h *HomeController) Index(c *http.Context) error {
 	engine, err := views()
 	if err != nil {
 		return err
 	}
 	return engine.Render(c, http.StatusOK, "home", map[string]string{
 		"Title":   "Bracket",
-		"Message": "hello from __MODULE__",
+		"Message": h.Greeter.Message,
 	})
 }
 

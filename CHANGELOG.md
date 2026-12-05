@@ -7,6 +7,7 @@ Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://sem
 ### Eklenen
 
 - `//bracket:listener EVENT -> @Controller.Method` container biçimi. Container listener içeren paketlerde `NewEvents()` yerine `NewEventsWith(container)` üretilir; tümü düz olan paketlerde mevcut `NewEvents()` korunur.
+- `bracket new -template web` artık `//bracket:inject` bir `HomeController` ve `@HomeController.Index` route'u üretir; yeni projeler container tabanlı handler desenini ilk çalıştırmada gösterir. `/health` düz paket fonksiyonu olarak kalır.
 
 ## [1.3.0] - 2026-12-05
 
