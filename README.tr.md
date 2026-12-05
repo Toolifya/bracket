@@ -856,7 +856,21 @@ func Cleanup(ctx context.Context) error {
 }
 ```
 
-`bracket generate`, `schedules_gen.go` içindeki `Schedules` listesini üretir. `scheduler.New(Schedules...)` görevleri doğrular; `Run(ctx)` dakika sınırlarında çalıştırır. `*`, liste, aralık ve `/adım` desteklenir; ayın günü ile haftanın günü birlikte kısıtlıysa OR uygulanır. Framework scheduler'ı kendiliğinden başlatmaz; uygulama `Run` çağrısını kendi yaşam döngüsüne bağlar.
+Container'dan bir servise ihtiyaç duyan görevler `@Controller.Method` ile yazılır:
+
+```go
+//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:schedule cleanup 0 3 * * * -> @App.Cleanup
+func (a *App) Cleanup(ctx context.Context) error {
+	return a.Store.Purge(ctx)
+}
+```
+
+`bracket generate`, `schedules_gen.go` içinde `Schedules` listesini üretir; en az bir container görevi varsa bunun yerine `SchedulesWith(container)` üretir. `scheduler.New(Schedules...)` görevleri doğrular; `Run(ctx)` dakika sınırlarında çalıştırır. `*`, liste, aralık ve `/adım` desteklenir; ayın günü ile haftanın günü birlikte kısıtlıysa OR uygulanır. Framework scheduler'ı kendiliğinden başlatmaz; uygulama `Run` çağrısını kendi yaşam döngüsüne bağlar.
 
 ## Auth ve Session
 
@@ -927,7 +941,16 @@ func AdminPolicy(ctx context.Context, user *auth.User) error {
 }
 ```
 
-`bracket generate`, tam olarak `func(context.Context, *auth.User) error` imzasını doğrular ve `policies_gen.go` içinde `Policies` ile `CheckPolicy` üretir. Bilinmeyen politika `*auth.UnknownPolicyError` döner. `Policies` ve `CheckPolicy` adları rezervedir.
+Politika da container'dan çözülebilir:
+
+```go
+//bracket:policy admin -> @App.AdminPolicy
+func (a *App) AdminPolicy(ctx context.Context, user *auth.User) error {
+	return a.Store.RequireAdmin(ctx, user)
+}
+```
+
+`bracket generate`, tam olarak `func(context.Context, *auth.User) error` imzasını doğrular. Tüm politikalar düzse `policies_gen.go` içinde `Policies` ile `CheckPolicy`; en az bir container politikası varsa `PoliciesWith(container)` ile `CheckPolicyWith(ctx, container, user, name)` üretir. Bilinmeyen politika `*auth.UnknownPolicyError` döner. Bu adlar rezervedir.
 
 Session store'ları `Load/Save/Delete` sözleşmesini uygular. `MemoryStore` geliştirme ve test içindir; `SQLStore` `database/sql` üzerinde sabit `sessions` tablosunu kullanır:
 

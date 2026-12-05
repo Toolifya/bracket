@@ -58,6 +58,29 @@ if err := console.Run(ctx, CommandsWith(container), os.Args[1:]); err != nil {
 
 Düz komutlar (`//bracket:command greet`) değişmeden çalışır; ikisi karışık kullanılabilir.
 
+## Container task ve policy bağlama
+
+`//bracket:schedule` ve `//bracket:policy` de `@Controller.Method` kabul eder:
+
+```go
+//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:schedule cleanup 0 3 * * * -> @App.Cleanup
+func (a *App) Cleanup(ctx context.Context) error {
+	return a.Store.Purge(ctx)
+}
+
+//bracket:policy admin -> @App.Admin
+func (a *App) Admin(ctx context.Context, user *auth.User) error {
+	return a.Store.RequireAdmin(ctx, user)
+}
+```
+
+Container içerdiklerinde sırasıyla `SchedulesWith(container)` ve `PoliciesWith(container)` / `CheckPolicyWith(ctx, container, user, name)` üretilir.
+
 ## HTML hata sayfası
 
 ```go

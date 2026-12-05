@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Toolifya/bracket/internal/di"
 	"github.com/Toolifya/bracket/internal/load"
 )
 
@@ -301,6 +302,146 @@ func Admin(ctx context.Context, user *auth.User) error { return nil }
 		},
 	}
 
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			dir := writePackage(t, map[string]string{"policies.go": testCase.source})
+			pkg, err := load.Load(dir, OutputFile)
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			if _, err := Scan(pkg); err == nil {
+				t.Fatal("Scan succeeded, want error")
+			} else if !strings.Contains(err.Error(), testCase.wantErr) {
+				t.Fatalf("error = %q, want substring %q", err, testCase.wantErr)
+			}
+		})
+	}
+}
+
+func TestRenderContainerPolicy(t *testing.T) {
+	dir := writePackage(t, map[string]string{
+		"policies.go": `package demo
+
+import (
+	"context"
+
+	"github.com/Toolifya/bracket/auth"
+)
+
+//bracket:inject
+type App struct{}
+
+//bracket:policy admin -> @App.Admin
+func (a *App) Admin(ctx context.Context, user *auth.User) error { return nil }
+`,
+	})
+	pkg, err := load.Load(dir, OutputFile)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	model, err := Scan(pkg)
+	if err != nil {
+		t.Fatalf("Scan: %v", err)
+	}
+	if len(model.Policies) != 1 || !model.Policies[0].IsContainer() {
+		t.Fatalf("policies = %#v", model.Policies)
+	}
+	container, err := di.Scan(pkg)
+	if err != nil {
+		t.Fatalf("di.Scan: %v", err)
+	}
+	source, err := RenderWith(model, container)
+	if err != nil {
+		t.Fatalf("RenderWith: %v", err)
+	}
+	text := string(source)
+	for _, want := range []string{
+		"func PoliciesWith(container *Container) []auth.Policy",
+		`auth.NewPolicy("admin", container.App.Admin),`,
+		"func CheckPolicyWith(ctx context.Context, container *Container, user *auth.User, name string) error",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("generated source does not contain %q:\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "var Policies") {
+		t.Errorf("container policies must not generate a plain Policies var:\n%s", text)
+	}
+}
+
+func TestRenderContainerPolicyErrors(t *testing.T) {
+	model := &Model{PackageName: "demo", Policies: []Policy{
+		{Name: "admin", DIController: "App", DIMethod: "Admin"},
+	}}
+	if _, err := RenderWith(model, nil); err == nil || !strings.Contains(err.Error(), "needs a container provider") {
+		t.Fatalf("nil container error = %v", err)
+	}
+	if _, err := RenderWith(model, &di.Model{}); err == nil || !strings.Contains(err.Error(), "no //bracket:provide") {
+		t.Fatalf("missing provider error = %v", err)
+	}
+}
+
+func TestScanContainerPolicyErrors(t *testing.T) {
+	tests := []struct {
+		name    string
+		source  string
+		wantErr string
+	}{
+		{
+			name: "controller on function",
+			source: `package demo
+import "context"
+import "github.com/Toolifya/bracket/auth"
+//bracket:policy admin -> @App.Admin
+func Admin(ctx context.Context, user *auth.User) error { return nil }
+`,
+			wantErr: "must be a method on App",
+		},
+		{
+			name: "receiver mismatch",
+			source: `package demo
+import "context"
+import "github.com/Toolifya/bracket/auth"
+type App struct{}
+type Other struct{}
+//bracket:policy admin -> @App.Admin
+func (o *Other) Admin(ctx context.Context, user *auth.User) error { return nil }
+`,
+			wantErr: "is a method on Other, not App",
+		},
+		{
+			name: "method name mismatch",
+			source: `package demo
+import "context"
+import "github.com/Toolifya/bracket/auth"
+type App struct{}
+//bracket:policy admin -> @App.Admin
+func (a *App) Guard(ctx context.Context, user *auth.User) error { return nil }
+`,
+			wantErr: "does not match the method Guard",
+		},
+		{
+			name: "bad container syntax",
+			source: `package demo
+import "context"
+import "github.com/Toolifya/bracket/auth"
+type App struct{}
+//bracket:policy admin -> @App
+func (a *App) Admin(ctx context.Context, user *auth.User) error { return nil }
+`,
+			wantErr: "must look like @Controller.Method",
+		},
+		{
+			name: "reserved CheckPolicyWith",
+			source: `package demo
+import "context"
+var CheckPolicyWith = 1
+//bracket:policy admin
+func Admin(ctx context.Context, user *auth.User) error { return nil }
+`,
+			wantErr: "reserved",
+		},
+	}
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
 			dir := writePackage(t, map[string]string{"policies.go": testCase.source})
