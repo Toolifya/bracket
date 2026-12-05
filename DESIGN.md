@@ -703,6 +703,12 @@ return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
 
 ## 7. Yol Haritası
 
+### v1.3.0 — Çoklu dosya akışı ve container schedule/policy (tamamlandı)
+
+- `http.Context.FormFilesStream` ile çoklu dosya yüklemeleri forma çözümlenmeden akıtılır.
+- `//bracket:schedule NAME CRON -> @Controller.Method` ve `//bracket:policy NAME -> @Controller.Method` container biçimleri; `SchedulesWith`, `PoliciesWith` ve `CheckPolicyWith` üretimi.
+- Örnek uygulama ve tüm dillerde statik dokümantasyon güncellendi.
+
 ### v1.2.0 — Container komutları ve akışlı yükleme (tamamlandı)
 
 - `//bracket:command NAME -> @Controller.Method` ile container tabanlı console komutları; pakette container komutu varsa `CommandsWith(container)` üretilir.
