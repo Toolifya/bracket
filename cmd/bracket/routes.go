@@ -23,8 +23,10 @@ func runRoutes(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("routes", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	asJSON := flags.Bool("json", false, "print routes as JSON")
+	methodFilter := flags.String("method", "", "only show routes with this HTTP method")
+	patternFilter := flags.String("pattern", "", "only show routes whose pattern contains this text")
 	flags.Usage = func() {
-		fmt.Fprint(stderr, `usage: bracket routes [-json] [dir]
+		fmt.Fprint(stderr, `usage: bracket routes [-json] [-method METHOD] [-pattern TEXT] [dir]
 
 Lists the //bracket:route declarations in dir (default ".").
 `)
@@ -57,6 +59,22 @@ Lists the //bracket:route declarations in dir (default ".").
 			Name:       route.Name,
 		})
 	}
+	method := strings.ToUpper(strings.TrimSpace(*methodFilter))
+	pattern := strings.TrimSpace(*patternFilter)
+	if method != "" || pattern != "" {
+		filtered := routes[:0]
+		for _, route := range routes {
+			if method != "" && !strings.EqualFold(route.Method, method) {
+				continue
+			}
+			if pattern != "" && !strings.Contains(route.Pattern, pattern) {
+				continue
+			}
+			filtered = append(filtered, route)
+		}
+		routes = filtered
+	}
+
 	sort.SliceStable(routes, func(i, j int) bool {
 		if routes[i].Pattern != routes[j].Pattern {
 			return routes[i].Pattern < routes[j].Pattern

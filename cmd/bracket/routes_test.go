@@ -68,6 +68,28 @@ func TestRunRoutesJSON(t *testing.T) {
 	}
 }
 
+func TestRunRoutesFilters(t *testing.T) {
+	dir := writeRoutePackage(t)
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"routes", "-method", "post", dir}, &stdout, &stderr); code != 0 {
+		t.Fatalf("exit code = %d, stderr = %q", code, stderr.String())
+	}
+	output := stdout.String()
+	if !strings.Contains(output, "/users") || strings.Contains(output, "\nGET") {
+		t.Fatalf("method filter output = %q", output)
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := run([]string{"routes", "-pattern", "users", dir}, &stdout, &stderr); code != 0 {
+		t.Fatalf("exit code = %d, stderr = %q", code, stderr.String())
+	}
+	output = stdout.String()
+	if !strings.Contains(output, "/users") || strings.Contains(output, "Home") {
+		t.Fatalf("pattern filter output = %q", output)
+	}
+}
+
 func TestRunRoutesNoRoutes(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module demo\n\ngo 1.24\n"), 0o644); err != nil {
