@@ -2,6 +2,13 @@
 
 Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralandırılır.
 
+## [Unreleased]
+
+### Console
+
+- `//bracket:command NAME -> @Controller.Method` biçiminde container komutları. Metot, `//bracket:provide` veya `//bracket:inject` ile kayıtlı bir tip üzerinden çözülür.
+- Pakette en az bir container komutu varsa `CommandsWith(container *Container) []console.Command` üretilir; düz komutlar için mevcut `Commands` değişkeni korunur.
+
 ## [1.0.0] - 2026-12-04
 
 Bracket'in ilk kamuya açık sürümü. MIT lisanslı, sıfır bağımlılıklı ve yalnızca Go standart kütüphanesi üzerine kurulu genel amaçlı bir web framework'ü.

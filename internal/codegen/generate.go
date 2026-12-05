@@ -139,7 +139,7 @@ func run(dir string, write bool) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	commandContent, err := console.Render(commandModel)
+	commandContent, err := console.RenderWith(commandModel, containerModel)
 	if err != nil {
 		return Result{}, err
 	}

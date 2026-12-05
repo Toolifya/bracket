@@ -488,9 +488,10 @@ func Greet(ctx context.Context, args []string) error {
 }
 ```
 
-- Yönerge yalnızca paket düzeyindeki bir fonksiyonun doc yorumunda bulunur; imza tam olarak `func(context.Context, []string) error` olmalıdır.
+- Düz komut yalnızca paket düzeyindeki bir fonksiyonun doc yorumunda bulunur; imza tam olarak `func(context.Context, []string) error` olmalıdır.
+- Container komutu `//bracket:command NAME -> @Controller.Method` biçimindedir; metot `func(context.Context, []string) error` imzasına sahip olmalıdır ve `@Controller` container'da `//bracket:provide` veya `//bracket:inject` ile bulunmalıdır.
 - Ad harf, rakam, `_`, `.`, `-` ve `:` içerebilir; boşluk içeremez ve benzersizdir.
-- `bracket generate` komutları ada göre sıralayıp `commands_gen.go` içindeki `Commands` değişkenine kaydeder; bu ad rezervedir.
+- `bracket generate` komutları ada göre sıralar; tümü düz komutsa `commands_gen.go` içindeki `Commands` değişkenini, en az bir container komutu varsa `CommandsWith(container *Container) []console.Command` fonksiyonunu üretir. `Commands` ve `CommandsWith` adları rezervedir.
 - `console.Command` arayüzü `Name() string` ve `Run(context.Context, []string) error` metotlarını taşır. `console.New` düz bir fonksiyonu komuta uyarlar; `console.Run(ctx, Commands, args)` ada göre komutu çalıştırır. Bilinmeyen komut `console.UnknownCommandError` döndürür; argüman yoksa `console.ErrNoCommand` döner.
 - Komut gövdesi uygulama kodudur; çıktı ve hata yönetimi komuta aittir.
 

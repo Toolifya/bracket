@@ -781,7 +781,7 @@ go run ./cmd/bracket generate -check ./app # rotalar, container, doğrulama, mig
 
 ## Console ve Scheduler
 
-Komutlar yalnızca fonksiyonun doc yorumunda işaretlenir ve `commands_gen.go` içindeki `Commands` listesine yazılır:
+Komutlar yalnızca fonksiyonun doc yorumunda işaretlenir. Düz komutlar `commands_gen.go` içindeki `Commands` listesine yazılır:
 
 ```go
 //bracket:command greet
@@ -791,7 +791,33 @@ func Greet(ctx context.Context, args []string) error {
 }
 ```
 
-`console.Run(ctx, Commands, os.Args[1:])` ilk argümanı komut adı olarak çözer, kalanları handler'a geçirir. Bilinmeyen komut `console.UnknownCommandError`, argüman yoksa `console.ErrNoCommand` döner. Örnek uygulamada:
+Bir komut container'dan bir değere ihtiyaç duyuyorsa `@Controller.Method` yazılır. `bracket generate`, metodu `//bracket:provide` veya `//bracket:inject` ile kayıtlı tipe bağlar ve `Commands` yerine `CommandsWith(container)` üretir:
+
+```go
+//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:command seed -> @App.Seed
+func (a *App) Seed(ctx context.Context, args []string) error {
+	return a.Store.Seed(ctx)
+}
+```
+
+```go
+container, err := NewContainer()
+if err != nil {
+	return err
+}
+if err := console.Run(ctx, CommandsWith(container), os.Args[1:]); err != nil {
+	return err
+}
+```
+
+Pakette en az bir container komutu varsa düz `Commands` değişkeni üretilmez; böylece container komutları sessizce atlanamaz.
+
+`console.Run` ilk argümanı komut adı olarak çözer, kalanları handler'a geçirir. Bilinmeyen komut `console.UnknownCommandError`, argüman yoksa `console.ErrNoCommand` döner. Örnek uygulamada:
 
 ```bash
 go run ./examples/hello version
