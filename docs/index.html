@@ -698,6 +698,18 @@ if err := console.Run(ctx, CommandsWith(container), os.Args[1:]); err != nil {
           <li>Düz komutlar mevcut <code>Commands</code> değişkenini korur.</li>
           <li>Pakette en az bir container komutu varsa <code>Commands</code> üretilmez; böylece container komutları sessizce atlanamaz.</li>
         </ul>
+        <p>Zamanlanmış görevler de <code>-&gt; @Controller.Method</code> ile container'ı aynı şekilde kullanabilir. Container görevi içeren paket <code>SchedulesWith(container)</code> üretir:</p>
+        <div class="code"><pre><code class="language-go">//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:schedule cleanup 0 3 * * * -&gt; @App.Cleanup
+func (a *App) Cleanup(ctx context.Context) error {
+	return a.Store.Purge(ctx)
+}
+
+scheduler.New(SchedulesWith(container)...)</code></pre></div>
 </section>
 
       <!-- ============ AUTH & SESSION ============ -->
@@ -777,6 +789,18 @@ if value, ok := session.From(c).GetFlash("status"); ok {
           <strong>Oturum sabitlemesi.</strong> Kimlik doğrulamasından sonra <code>s.Regenerate</code>, çıkışta
           <code>s.Destroy</code> çağırın. Üretimde <code>WithSecure(true)</code> kullanın.
         </div>
+        <p>Politikalar da <code>-&gt; @Controller.Method</code> ile container'dan çözülebilir. Container politikası içeren paket <code>PoliciesWith(container)</code> ve <code>CheckPolicyWith</code> üretir:</p>
+        <div class="code"><pre><code class="language-go">//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:policy admin -&gt; @App.AdminPolicy
+func (a *App) AdminPolicy(ctx context.Context, user *auth.User) error {
+	return a.Store.RequireAdmin(ctx, user)
+}
+
+CheckPolicyWith(ctx, container, user, "admin")</code></pre></div>
       </section>
 
       <!-- ============ GÖRÜNÜMLER ============ -->

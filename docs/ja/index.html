@@ -231,6 +231,18 @@ func Init(ctx context.Context, tx *database.Tx) error {
           <li>生成されるポリシー、ロール、クレーム。</li>
           <li>メモリと SQL のセッションストア、フラッシュメッセージ、CSRF。</li>
         </ul>
+        <p>ポリシーも <code>-&gt; @Controller.Method</code> でコンテナから解決できます。コンテナポリシーを含むパッケージは <code>PoliciesWith(container)</code> と <code>CheckPolicyWith</code> を生成します。</p>
+        <div class="code"><pre><code class="language-go">//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:policy admin -&gt; @App.AdminPolicy
+func (a *App) AdminPolicy(ctx context.Context, user *auth.User) error {
+	return a.Store.RequireAdmin(ctx, user)
+}
+
+CheckPolicyWith(ctx, container, user, "admin")</code></pre></div>
       </section>
 
       <section id="console">
@@ -261,6 +273,18 @@ if err := console.Run(ctx, CommandsWith(container), os.Args[1:]); err != nil {
           <li>通常のコマンドは既存の <code>Commands</code> 変数を維持します。</li>
           <li>パッケージにコンテナコマンドが 1 つでもある場合、<code>Commands</code> は生成されないため、コンテナコマンドが黙ってスキップされることはありません。</li>
         </ul>
+        <p>スケジュールされたタスクも <code>-&gt; @Controller.Method</code> で同じようにコンテナを利用できます。コンテナタスクを含むパッケージは <code>SchedulesWith(container)</code> を生成します。</p>
+        <div class="code"><pre><code class="language-go">//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:schedule cleanup 0 3 * * * -&gt; @App.Cleanup
+func (a *App) Cleanup(ctx context.Context) error {
+	return a.Store.Purge(ctx)
+}
+
+scheduler.New(SchedulesWith(container)...)</code></pre></div>
       </section>
 
       <section id="views">

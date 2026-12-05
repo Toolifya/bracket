@@ -232,6 +232,18 @@ func Init(ctx context.Context, tx *database.Tx) error {
           <li>Politiques, rôles et claims générés.</li>
           <li>Stocks de sessions en mémoire et SQL, messages flash et CSRF.</li>
         </ul>
+        <p>Les politiques peuvent être résolues via le conteneur avec <code>-&gt; @Controller.Method</code>. Un paquet avec une politique de conteneur génère <code>PoliciesWith(container)</code> et <code>CheckPolicyWith</code> :</p>
+        <div class="code"><pre><code class="language-go">//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:policy admin -&gt; @App.AdminPolicy
+func (a *App) AdminPolicy(ctx context.Context, user *auth.User) error {
+	return a.Store.RequireAdmin(ctx, user)
+}
+
+CheckPolicyWith(ctx, container, user, "admin")</code></pre></div>
       </section>
 
       <section id="console">
@@ -262,6 +274,18 @@ if err := console.Run(ctx, CommandsWith(container), os.Args[1:]); err != nil {
           <li>Les commandes simples conservent la variable <code>Commands</code> existante.</li>
           <li>Si un paquet contient au moins une commande de conteneur, <code>Commands</code> n'est pas généré, afin que les commandes de conteneur ne puissent pas être ignorées silencieusement.</li>
         </ul>
+        <p>Les tâches planifiées peuvent utiliser le conteneur de la même manière avec <code>-&gt; @Controller.Method</code>. Un paquet avec une tâche de conteneur génère <code>SchedulesWith(container)</code> :</p>
+        <div class="code"><pre><code class="language-go">//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:schedule cleanup 0 3 * * * -&gt; @App.Cleanup
+func (a *App) Cleanup(ctx context.Context) error {
+	return a.Store.Purge(ctx)
+}
+
+scheduler.New(SchedulesWith(container)...)</code></pre></div>
       </section>
 
       <section id="views">

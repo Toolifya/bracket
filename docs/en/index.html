@@ -231,6 +231,18 @@ func Init(ctx context.Context, tx *database.Tx) error {
           <li>Generated policies, roles and claims.</li>
           <li>Memory and SQL session stores, flash messages and CSRF.</li>
         </ul>
+        <p>Policies can resolve through the container with <code>-&gt; @Controller.Method</code>. A package with a container policy emits <code>PoliciesWith(container)</code> and <code>CheckPolicyWith</code>:</p>
+        <div class="code"><pre><code class="language-go">//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:policy admin -&gt; @App.AdminPolicy
+func (a *App) AdminPolicy(ctx context.Context, user *auth.User) error {
+	return a.Store.RequireAdmin(ctx, user)
+}
+
+CheckPolicyWith(ctx, container, user, "admin")</code></pre></div>
       </section>
 
       <section id="console">
@@ -261,6 +273,18 @@ if err := console.Run(ctx, CommandsWith(container), os.Args[1:]); err != nil {
           <li>Plain commands keep the existing <code>Commands</code> variable.</li>
           <li>If a package has at least one container command, <code>Commands</code> is not generated, so container commands cannot be silently skipped.</li>
         </ul>
+        <p>Scheduled tasks can use the container the same way with <code>-&gt; @Controller.Method</code>. A package with a container task emits <code>SchedulesWith(container)</code>:</p>
+        <div class="code"><pre><code class="language-go">//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:schedule cleanup 0 3 * * * -&gt; @App.Cleanup
+func (a *App) Cleanup(ctx context.Context) error {
+	return a.Store.Purge(ctx)
+}
+
+scheduler.New(SchedulesWith(container)...)</code></pre></div>
       </section>
 
       <section id="views">

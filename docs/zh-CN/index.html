@@ -231,6 +231,18 @@ func Init(ctx context.Context, tx *database.Tx) error {
           <li>生成的策略、角色和声明。</li>
           <li>内存和 SQL 会话存储、flash 消息和 CSRF。</li>
         </ul>
+        <p>策略也可以通过 <code>-&gt; @Controller.Method</code> 从容器中解析。包含容器策略的包会生成 <code>PoliciesWith(container)</code> 和 <code>CheckPolicyWith</code>：</p>
+        <div class="code"><pre><code class="language-go">//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:policy admin -&gt; @App.AdminPolicy
+func (a *App) AdminPolicy(ctx context.Context, user *auth.User) error {
+	return a.Store.RequireAdmin(ctx, user)
+}
+
+CheckPolicyWith(ctx, container, user, "admin")</code></pre></div>
       </section>
 
       <section id="console">
@@ -261,6 +273,18 @@ if err := console.Run(ctx, CommandsWith(container), os.Args[1:]); err != nil {
           <li>普通命令保留现有的 <code>Commands</code> 变量。</li>
           <li>如果包中至少有一个容器命令，则不会生成 <code>Commands</code>，因此容器命令不会被静默跳过。</li>
         </ul>
+        <p>计划任务也可以用 <code>-&gt; @Controller.Method</code> 使用容器。包含容器任务的包会生成 <code>SchedulesWith(container)</code>：</p>
+        <div class="code"><pre><code class="language-go">//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:schedule cleanup 0 3 * * * -&gt; @App.Cleanup
+func (a *App) Cleanup(ctx context.Context) error {
+	return a.Store.Purge(ctx)
+}
+
+scheduler.New(SchedulesWith(container)...)</code></pre></div>
       </section>
 
       <section id="views">
