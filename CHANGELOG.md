@@ -4,6 +4,10 @@ Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://sem
 
 ## [Yayınlanmadı]
 
+### Eklenen
+
+- `bracket routes [-json] [dir]`: projedeki `//bracket:route` bildirimlerini tablo veya JSON olarak listeler.
+
 ### Performans
 
 - `Kernel` middleware zincirini ilk istekte bir kez kurup önbelleğe alır; istek başına closure allocation'ı kaldırıldı (5 middleware için 6 alloc → 0).

@@ -27,6 +27,8 @@ func runWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) int 
 		return runGenerate(args[1:], stdout, stderr)
 	case "new":
 		return runNew(args[1:], stdin, stdout, stderr)
+	case "routes":
+		return runRoutes(args[1:], stdout, stderr)
 	case "serve":
 		return runServe(args[1:], stdout, stderr)
 	case "version", "--version", "-v":
@@ -49,6 +51,7 @@ usage:
   bracket generate [-check] [dir] generate routes, container, validation, migrations, commands, schedules, policies and views
   bracket new [dir]                  create a project (interactive without dir)
   bracket new -template api <dir>    create a project non-interactively
+  bracket routes [-json] [dir]      list declared //bracket:route entries
   bracket serve [-addr host:port] [-generate] [dir]
                                     run "go run ." in a project
   bracket version                   print the framework version
