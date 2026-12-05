@@ -9,6 +9,7 @@ Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://sem
 - `bracket routes [-json] [dir]`: projedeki `//bracket:route` bildirimlerini tablo veya JSON olarak listeler.
 - `bracket doctor [dir]`: Go toolchain'ini, `go.mod` modül/go sürümünü ve üretilen dosyaların güncelliğini denetler.
 - `//bracket:model`: struct'lar için `models_gen.go` üretir; `<Name>Columns` sabiti, `Scan<Name>` ve `Scan<Name>Slice` fonksiyonlarıyla kolon sırasına göre tip güvenli tarama sağlar.
+- HTTP yardımcıları: generic `http.Page[T]` / `NewPage`, `Context.NotModified` (ETag ve 304) ve `middleware.CacheControl` (Cache-Control başlığı).
 
 ### Performans
 

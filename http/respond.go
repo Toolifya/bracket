@@ -162,6 +162,38 @@ func sanitizeDownloadName(name string) string {
 	return name
 }
 
+// NotModified sets ETag and returns true when the request's If-None-Match
+// matches it, after writing a 304 response. Handlers should return early when
+// it returns true.
+func (c *Context) NotModified(etag string) bool {
+	if c == nil || c.Writer == nil || c.Request == nil || etag == "" {
+		return false
+	}
+	c.Writer.Header().Set("ETag", etag)
+	if !etagMatches(c.Request.Header.Get("If-None-Match"), etag) {
+		return false
+	}
+	c.Writer.WriteHeader(StatusNotModified)
+	return true
+}
+
+func etagMatches(header, etag string) bool {
+	if header == "" {
+		return false
+	}
+	target := strings.TrimPrefix(strings.TrimSpace(etag), "W/")
+	for _, candidate := range strings.Split(header, ",") {
+		candidate = strings.TrimSpace(candidate)
+		if candidate == "*" {
+			return true
+		}
+		if strings.TrimPrefix(candidate, "W/") == target {
+			return true
+		}
+	}
+	return false
+}
+
 // Redirect sends a redirect to target. It rejects control characters and
 // javascript:, data: and vbscript: schemes, but it still accepts absolute and
 // protocol-relative URLs. Use RedirectLocal when target comes from user input.
