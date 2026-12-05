@@ -215,3 +215,24 @@ func TestUpdateDeleteFeatureValidation(t *testing.T) {
 		t.Fatalf("delete returning error = %v", err)
 	}
 }
+
+func TestUpdateRejectsColumnInjection(t *testing.T) {
+	builders := []*UpdateBuilder{
+		Update("users").Set("name = 'pwned', admin", 1).WhereEq("id", 7),
+		Update("users").Set("name = admin", 1).WhereEq("id", 7),
+		Update("users").Increment("hits = 0, admin", 1).WhereEq("id", 7),
+		Update("users").Decrement("hits = 0, admin", 1).WhereEq("id", 7),
+	}
+	for _, builder := range builders {
+		if _, _, err := builder.Build(); !errors.Is(err, ErrInvalidIdentifier) {
+			t.Fatalf("Build error = %v, want ErrInvalidIdentifier", err)
+		}
+	}
+}
+
+func TestUpdateDottedColumn(t *testing.T) {
+	assertBuild(t,
+		Update("users").Set("users.name", "Ada").WhereEq("id", 1),
+		"UPDATE users SET users.name = ? WHERE (id = ?)",
+		"Ada", 1)
+}

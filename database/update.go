@@ -10,11 +10,18 @@ import (
 // values, never SQL fragments, except through database.Expr.
 type UpdateBuilder struct {
 	table       string
-	assignments []string
+	assignments []updateAssignment
 	args        []any
 	wheres      conditions
 	all         bool
 	returning   []string
+}
+
+// updateAssignment keeps the column separate from the placeholder so the
+// column can be validated as an identifier without re-parsing the assignment.
+type updateAssignment struct {
+	column      string
+	placeholder string
 }
 
 // Update starts an UPDATE for table.
@@ -26,21 +33,21 @@ func Update(table string) *UpdateBuilder {
 // interpolated as a raw SQL expression instead.
 func (b *UpdateBuilder) Set(column string, value any) *UpdateBuilder {
 	placeholder, args := renderValue(value)
-	b.assignments = append(b.assignments, column+" = "+placeholder)
+	b.assignments = append(b.assignments, updateAssignment{column: column, placeholder: placeholder})
 	b.args = append(b.args, args...)
 	return b
 }
 
 // Increment adds "column = column + delta".
 func (b *UpdateBuilder) Increment(column string, delta int) *UpdateBuilder {
-	b.assignments = append(b.assignments, column+" = "+column+" + ?")
+	b.assignments = append(b.assignments, updateAssignment{column: column, placeholder: column + " + ?"})
 	b.args = append(b.args, delta)
 	return b
 }
 
 // Decrement adds "column = column - delta".
 func (b *UpdateBuilder) Decrement(column string, delta int) *UpdateBuilder {
-	b.assignments = append(b.assignments, column+" = "+column+" - ?")
+	b.assignments = append(b.assignments, updateAssignment{column: column, placeholder: column + " - ?"})
 	b.args = append(b.args, delta)
 	return b
 }
@@ -123,8 +130,12 @@ func (b *UpdateBuilder) Build() (string, []any, error) {
 	if len(b.assignments) == 0 {
 		return "", nil, errors.New("database: update requires at least one assignment")
 	}
-	if err := checkIdentifiers("update column", columnsOf(b.assignments, " = ")...); err != nil {
-		return "", nil, err
+	assignments := make([]string, len(b.assignments))
+	for index, assignment := range b.assignments {
+		if err := checkIdentifiers("update column", assignment.column); err != nil {
+			return "", nil, err
+		}
+		assignments[index] = assignment.column + " = " + assignment.placeholder
 	}
 	if err := checkColumnNames("returning column", b.returning); err != nil {
 		return "", nil, err
@@ -140,7 +151,7 @@ func (b *UpdateBuilder) Build() (string, []any, error) {
 	query.WriteString("UPDATE ")
 	query.WriteString(b.table)
 	query.WriteString(" SET ")
-	query.WriteString(strings.Join(b.assignments, ", "))
+	query.WriteString(strings.Join(assignments, ", "))
 
 	args := make([]any, len(b.args), len(b.args)+len(b.wheres))
 	copy(args, b.args)
@@ -156,15 +167,4 @@ func (b *UpdateBuilder) Build() (string, []any, error) {
 		query.WriteString(strings.Join(b.returning, ", "))
 	}
 	return query.String(), args, nil
-}
-
-// columnsOf extracts the column name in front of the separator of each
-// assignment so it can be validated as an identifier.
-func columnsOf(assignments []string, separator string) []string {
-	columns := make([]string, 0, len(assignments))
-	for _, assignment := range assignments {
-		column, _, _ := strings.Cut(assignment, separator)
-		columns = append(columns, strings.TrimSpace(column))
-	}
-	return columns
 }

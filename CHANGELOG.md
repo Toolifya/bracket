@@ -14,6 +14,10 @@ Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://sem
 - `DecodeJSON`/`BindJSON` sıcak yolunda `boundedReader` havuzlanır ve trailing kontrolü allocation yapmaz (13 → 12 allocation).
 - `Compress` `Accept-Encoding` negotiation'ı map ve `strings.Split` kullanmadan, 0 allocation ile çalışır (gzip yanıt yolu 30 → 22 allocation).
 
+### Güvenlik
+
+- `database.Update` sütun doğrulaması sıkılaştırıldı: `Set`/`Increment`/`Decrement` sütunları ayrı tutulup `Build` sırasında katı tanımlayıcı kuralıyla doğrulanıyor. `"name = 'x', admin"` gibi `" = "` içeren sütun adları artık `ErrInvalidIdentifier` döndürür; önceki sürümlerde bu, UPDATE ifadesine ek atama enjekte edebiliyordu.
+
 ## [1.4.0] - 2026-12-05
 
 ### Eklenen
