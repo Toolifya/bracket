@@ -16,7 +16,7 @@
       <span class="brand-mark">{</span>
       <span class="brand-name">bracket</span>
       <span class="brand-mark">}</span>
-      <span class="version-badge">v1.1.1</span>
+      <span class="version-badge">v1.2.0</span>
     </a>
     <div class="topbar-actions">
       <label class="search">
@@ -89,7 +89,7 @@
           <span class="pill">stdlib only</span>
           <span class="pill">no reflection</span>
           <span class="pill">Go 1.24+</span>
-          <span class="pill">v1.1.1</span>
+          <span class="pill">v1.2.0</span>
         </div>
       </section>
 
@@ -239,6 +239,28 @@ func Init(ctx context.Context, tx *database.Tx) error {
           <li><code>//bracket:command</code> はコマンドレジストリを生成します。<code>console.Run</code> は名前でコマンドを解決します。</li>
           <li><code>//bracket:schedule</code> は cron タスクを生成します。フレームワークはスケジューラを自動では起動しません。</li>
         </ul>
+        <p>コマンドが依存関係を必要とする場合は、<code>-&gt; @Controller.Method</code> でコンテナから解決します。<code>bracket generate</code> は <code>Commands</code> の代わりに <code>CommandsWith(container)</code> を生成します。</p>
+        <div class="code"><pre><code class="language-go">//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:command seed -&gt; @App.Seed
+func (a *App) Seed(ctx context.Context, args []string) error {
+	return a.Store.Seed(ctx)
+}
+
+container, err := NewContainer()
+if err != nil {
+	return err
+}
+if err := console.Run(ctx, CommandsWith(container), os.Args[1:]); err != nil {
+	return err
+}</code></pre></div>
+        <ul>
+          <li>通常のコマンドは既存の <code>Commands</code> 変数を維持します。</li>
+          <li>パッケージにコンテナコマンドが 1 つでもある場合、<code>Commands</code> は生成されないため、コンテナコマンドが黙ってスキップされることはありません。</li>
+        </ul>
       </section>
 
       <section id="views">
@@ -310,7 +332,7 @@ return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
           <span class="brand-name">bracket</span>
           <span class="brand-mark">}</span>
         </a>
-        <span>v1.1.1 · Go 標準ライブラリのみ · コンパイル時指向</span>
+        <span>v1.2.0 · Go 標準ライブラリのみ · コンパイル時指向</span>
         <span class="footer-links">
           <a href="https://github.com/Toolifya/bracket">GitHub</a> ·
           <a href="https://github.com/Toolifya/bracket/blob/HEAD/CONTRIBUTING.md">コントリビュート</a> ·

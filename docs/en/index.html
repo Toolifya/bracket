@@ -16,7 +16,7 @@
       <span class="brand-mark">{</span>
       <span class="brand-name">bracket</span>
       <span class="brand-mark">}</span>
-      <span class="version-badge">v1.1.1</span>
+      <span class="version-badge">v1.2.0</span>
     </a>
     <div class="topbar-actions">
       <label class="search">
@@ -89,7 +89,7 @@
           <span class="pill">stdlib only</span>
           <span class="pill">no reflection</span>
           <span class="pill">Go 1.24+</span>
-          <span class="pill">v1.1.1</span>
+          <span class="pill">v1.2.0</span>
         </div>
       </section>
 
@@ -239,6 +239,28 @@ func Init(ctx context.Context, tx *database.Tx) error {
           <li><code>//bracket:command</code> generates a command registry; <code>console.Run</code> resolves commands by name.</li>
           <li><code>//bracket:schedule</code> generates cron tasks; the framework does not start the scheduler automatically.</li>
         </ul>
+        <p>When a command needs a dependency, resolve it through the container with <code>-&gt; @Controller.Method</code>. <code>bracket generate</code> then emits <code>CommandsWith(container)</code> instead of <code>Commands</code>:</p>
+        <div class="code"><pre><code class="language-go">//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:command seed -&gt; @App.Seed
+func (a *App) Seed(ctx context.Context, args []string) error {
+	return a.Store.Seed(ctx)
+}
+
+container, err := NewContainer()
+if err != nil {
+	return err
+}
+if err := console.Run(ctx, CommandsWith(container), os.Args[1:]); err != nil {
+	return err
+}</code></pre></div>
+        <ul>
+          <li>Plain commands keep the existing <code>Commands</code> variable.</li>
+          <li>If a package has at least one container command, <code>Commands</code> is not generated, so container commands cannot be silently skipped.</li>
+        </ul>
       </section>
 
       <section id="views">
@@ -310,7 +332,7 @@ return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
           <span class="brand-name">bracket</span>
           <span class="brand-mark">}</span>
         </a>
-        <span>v1.1.1 · Go standard library only · compile-time oriented</span>
+        <span>v1.2.0 · Go standard library only · compile-time oriented</span>
         <span class="footer-links">
           <a href="https://github.com/Toolifya/bracket">GitHub</a> ·
           <a href="https://github.com/Toolifya/bracket/blob/HEAD/CONTRIBUTING.md">Contributing</a> ·

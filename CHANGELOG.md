@@ -2,7 +2,7 @@
 
 Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralandırılır.
 
-## [Yayınlanmadı]
+## [1.2.0] - 2026-12-05
 
 ### Eklenen
 

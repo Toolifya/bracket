@@ -16,7 +16,7 @@
       <span class="brand-mark">{</span>
       <span class="brand-name">bracket</span>
       <span class="brand-mark">}</span>
-      <span class="version-badge">v1.1.1</span>
+      <span class="version-badge">v1.2.0</span>
     </a>
     <div class="topbar-actions">
       <label class="search">
@@ -90,7 +90,7 @@
           <span class="pill">stdlib uniquement</span>
           <span class="pill">sans réflexion</span>
           <span class="pill">Go 1.24+</span>
-          <span class="pill">v1.1.1</span>
+          <span class="pill">v1.2.0</span>
         </div>
       </section>
 
@@ -240,6 +240,28 @@ func Init(ctx context.Context, tx *database.Tx) error {
           <li><code>//bracket:command</code> génère un registre de commandes ; <code>console.Run</code> résout les commandes par nom.</li>
           <li><code>//bracket:schedule</code> génère des tâches cron ; le framework ne démarre pas le planificateur automatiquement.</li>
         </ul>
+        <p>Lorsqu'une commande a besoin d'une dépendance, elle est résolue via le conteneur avec <code>-&gt; @Controller.Method</code>. <code>bracket generate</code> génère alors <code>CommandsWith(container)</code> au lieu de <code>Commands</code> :</p>
+        <div class="code"><pre><code class="language-go">//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:command seed -&gt; @App.Seed
+func (a *App) Seed(ctx context.Context, args []string) error {
+	return a.Store.Seed(ctx)
+}
+
+container, err := NewContainer()
+if err != nil {
+	return err
+}
+if err := console.Run(ctx, CommandsWith(container), os.Args[1:]); err != nil {
+	return err
+}</code></pre></div>
+        <ul>
+          <li>Les commandes simples conservent la variable <code>Commands</code> existante.</li>
+          <li>Si un paquet contient au moins une commande de conteneur, <code>Commands</code> n'est pas généré, afin que les commandes de conteneur ne puissent pas être ignorées silencieusement.</li>
+        </ul>
       </section>
 
       <section id="views">
@@ -311,7 +333,7 @@ return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
           <span class="brand-name">bracket</span>
           <span class="brand-mark">}</span>
         </a>
-        <span>v1.1.1 · bibliothèque standard Go uniquement · orienté compilation</span>
+        <span>v1.2.0 · bibliothèque standard Go uniquement · orienté compilation</span>
         <span class="footer-links">
           <a href="https://github.com/Toolifya/bracket">GitHub</a> ·
           <a href="https://github.com/Toolifya/bracket/blob/HEAD/CONTRIBUTING.md">Contribuer</a> ·
