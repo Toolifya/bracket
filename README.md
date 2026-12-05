@@ -11,7 +11,7 @@
 
 Bracket is a **zero-dependency, compile-time-oriented Go web framework**. It uses only the Go standard library and turns route, DI, config, validation, form, migration, command, scheduler, policy, view and event declarations into plain Go code.
 
-> Status: `v1.3.0` — stable API line. The v1 API contract is frozen; incompatible changes require a new major version.
+> Status: `v1.4.0` — stable API line. The v1 API contract is frozen; incompatible changes require a new major version.
 
 ## Why Bracket
 

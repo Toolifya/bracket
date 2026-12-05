@@ -715,12 +715,13 @@ return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
 
 ## 7. Yol Haritası
 
-### v1.4.0 — Tam SQL desteği (tamamlandı)
+### v1.4.0 — Tam SQL desteği ve CSRF düzeltmesi (tamamlandı)
 
 - SQL builder'ları: `DISTINCT`, CTE (`With`), `UNION`/`UNION ALL`, `RIGHT`/`FULL JOIN`, `BETWEEN`/`LIKE`/`NOT IN`, `FOR UPDATE`/`FOR SHARE`, upsert (`OnConflict`/`OnDuplicateKey`), `Returning` ve `Expr`.
 - Dialect'ler: `Backtick` (MySQL) ve `Bracket` (SQL Server); güvenli tanımlayıcı kaçışı.
 - `Get`/`All` satır tarama; `db`/`json` etiketleri, gömülü struct, pointer ve `sql.Scanner` alanları.
 - SQL store'larında transaction uyumlu constructor'lar, `Purge`/`Len`/`Reset`.
+- `CSRFConfig.Except` muafiyeti router ile aynı kanonik yolu kullanır; dot-segment kaçışı kapatıldı.
 
 ### v1.3.0 — Çoklu dosya akışı ve container schedule/policy (tamamlandı)
 

@@ -2,7 +2,7 @@
 
 Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralandırılır.
 
-## [Yayınlanmadı]
+## [1.4.0] - 2026-12-05
 
 ### Eklenen
 
@@ -15,6 +15,10 @@ Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://sem
 - Yeni dialect'ler: `Backtick` (MySQL) ve `Bracket` (SQL Server); `Question`/`Dollar`/`Backtick`/`Bracket` için güvenli tanımlayıcı kaçışı.
 - `database.Get` / `database.All` ile struct/skaler satır tarama (`db`/`json` etiketleri, gömülü struct, pointer ve `sql.Scanner` alanları).
 - SQL store'ları: `NewSQLStoreWith` / `NewSQLRateLimitStoreWith` ile transaction uyumu; session/cache `Purge`, cache `Len`, rate limiter `Reset`.
+
+### Güvenlik
+
+- `CSRFConfig.Except` muafiyeti artık router ile aynı `path.Clean` kanonikleştirmesini uygular. `/api/../change` veya `%2e%2e` içeren istekler muaf önekle eşleşip korumalı handler'a CSRF'siz ulaşamaz. Etkilenen sürümler: v1.1.0–v1.3.0.
 
 ## [1.3.0] - 2026-12-05
 

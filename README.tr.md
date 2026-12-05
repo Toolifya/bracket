@@ -11,7 +11,7 @@
 
 Go için **derleme zamanı odaklı**, **sıfır bağımlılıklı** web framework'ü. Yalnızca Go standart kütüphanesini kullanır.
 
-> Sürüm notları: [CHANGELOG.md](CHANGELOG.md). Durum: `v1.3.0` — kararlı API. HTTP çekirdeği, derleme zamanı route/URL/container/config/doğrulama/form/migration/komut/görev/politika/görünüm/event üretimi, auth/session, `database/sql` builder'ları, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, görsel işleme, metrik/tracing ve CLI çalışıyor. Sürümleme politikası için [Sürümleme ve API kararlılığı](#sürümleme-ve-api-kararlılığı) bölümüne bakın.
+> Sürüm notları: [CHANGELOG.md](CHANGELOG.md). Durum: `v1.4.0` — kararlı API. HTTP çekirdeği, derleme zamanı route/URL/container/config/doğrulama/form/migration/komut/görev/politika/görünüm/event üretimi, auth/session, `database/sql` builder'ları, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, görsel işleme, metrik/tracing ve CLI çalışıyor. Sürümleme politikası için [Sürümleme ve API kararlılığı](#sürümleme-ve-api-kararlılığı) bölümüne bakın.
 
 ## İlkeler
 
@@ -1528,6 +1528,7 @@ Uçtan uca yük testi için `benchmarks/loadtest` (bombardier) kullanılabilir. 
 - `v1.1.1` — ✅ `bracket.Version` sabiti ve dokümantasyon sürüm etiketleri yayınlanan sürümle eşitlendi.
 - `v1.2.0` — ✅ container tabanlı console komutları (`CommandsWith`), `FormFileStream` ile akışlı yükleme ve `ErrNilWriter`.
 - `v1.3.0` — ✅ `FormFilesStream` ile çoklu dosya akışı ve container tabanlı zamanlanmış görev/politika biçimleri (`SchedulesWith`, `PoliciesWith`, `CheckPolicyWith`).
+- `v1.4.0` — ✅ tam SQL builder/dialect/tarama desteği, container event listener'ları, container'lı web şablonu ve CSRF dot-segment kaçış düzeltmesi.
 - Sonraki sürümler — geriye uyumlu özellikler ve düzeltmeler; kırıcı değişiklikler yalnızca major sürümde.
 
 İlk kamu sürümü öncesi iç kilometre taşları [DESIGN.md](DESIGN.md) ve [docs/internal-changelog.md](docs/internal-changelog.md) içinde korunur. Her modül eklenmeden önce `DESIGN.md` içinde sözleşmesi tanımlanır.
