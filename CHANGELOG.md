@@ -6,6 +6,8 @@ Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://sem
 
 ### Eklenen
 
+- `//bracket:command NAME -> @Controller.Method` biçiminde container komutları. Metot, `//bracket:provide` veya `//bracket:inject` ile kayıtlı bir tip üzerinden çözülür.
+- Pakette en az bir container komutu varsa `CommandsWith(container *Container) []console.Command` üretilir; düz komutlar için mevcut `Commands` değişkeni korunur.
 - `http.Context.FormFileStream`: multipart dosya yüklemelerini forma çözümlemeden doğrudan bir `io.Writer`'a akıtır; gövde tamamen bellekte önbelleğe alınmaz. `FileStream` alanları `Field`, `Filename`, `ContentType` ve `Size`'dır. `maxBytes` aşımı `ErrBodyTooLarge` (413), eksik alan `ErrFileNotFound` (400), desteklenmeyen içerik türü `415` ile eşlenir. Aynı istekte `FormFile`/`FormFiles` ile karıştırılmamalıdır.
 - `http.ErrNilWriter` sentinel hatası.
 

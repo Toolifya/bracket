@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Toolifya/bracket/internal/di"
 	"github.com/Toolifya/bracket/internal/load"
 )
 
@@ -262,5 +263,147 @@ func Greet(ctx Context, args Args) error { return nil }
 	}
 	if len(model.Commands) != 1 || model.Commands[0].Func != "Greet" {
 		t.Fatalf("commands = %#v", model.Commands)
+	}
+}
+
+func TestRenderContainerCommand(t *testing.T) {
+	dir := writePackage(t, map[string]string{
+		"commands.go": `package demo
+
+import "context"
+
+//bracket:inject
+type App struct{}
+
+//bracket:command hello -> @App.Hello
+func (a *App) Hello(ctx context.Context, args []string) error { return nil }
+`,
+	})
+	pkg, err := load.Load(dir, OutputFile)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	model, err := Scan(pkg)
+	if err != nil {
+		t.Fatalf("Scan: %v", err)
+	}
+	if len(model.Commands) != 1 || !model.Commands[0].IsContainer() {
+		t.Fatalf("commands = %#v", model.Commands)
+	}
+	container, err := di.Scan(pkg)
+	if err != nil {
+		t.Fatalf("di.Scan: %v", err)
+	}
+	source, err := RenderWith(model, container)
+	if err != nil {
+		t.Fatalf("RenderWith: %v", err)
+	}
+	text := string(source)
+	for _, want := range []string{
+		"func CommandsWith(container *Container) []console.Command",
+		`console.New("hello", container.App.Hello),`,
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("generated source does not contain %q:\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "var Commands") {
+		t.Errorf("container commands must not generate a plain Commands var:\n%s", text)
+	}
+}
+
+func TestRenderContainerCommandErrors(t *testing.T) {
+	model := &Model{PackageName: "demo", Commands: []Command{
+		{Name: "hello", DIController: "App", DIMethod: "Hello"},
+	}}
+	if _, err := RenderWith(model, nil); err == nil || !strings.Contains(err.Error(), "needs a container provider") {
+		t.Fatalf("nil container error = %v", err)
+	}
+	if _, err := RenderWith(model, &di.Model{}); err == nil || !strings.Contains(err.Error(), "no //bracket:provide") {
+		t.Fatalf("missing provider error = %v", err)
+	}
+}
+
+func TestScanContainerCommandErrors(t *testing.T) {
+	tests := []struct {
+		name    string
+		source  string
+		wantErr string
+	}{
+		{
+			name: "controller on function",
+			source: `package demo
+import "context"
+//bracket:command hello -> @App.Hello
+func Hello(ctx context.Context, args []string) error { return nil }
+`,
+			wantErr: "must be a method on App",
+		},
+		{
+			name: "receiver mismatch",
+			source: `package demo
+import "context"
+type App struct{}
+type Other struct{}
+//bracket:command hello -> @App.Hello
+func (o *Other) Hello(ctx context.Context, args []string) error { return nil }
+`,
+			wantErr: "is a method on Other, not App",
+		},
+		{
+			name: "method name mismatch",
+			source: `package demo
+import "context"
+type App struct{}
+//bracket:command hello -> @App.Hello
+func (a *App) Greet(ctx context.Context, args []string) error { return nil }
+`,
+			wantErr: "does not match the method Greet",
+		},
+		{
+			name: "bad container syntax",
+			source: `package demo
+import "context"
+type App struct{}
+//bracket:command hello -> @App
+func (a *App) Hello(ctx context.Context, args []string) error { return nil }
+`,
+			wantErr: "must look like @Controller.Method",
+		},
+		{
+			name: "method signature",
+			source: `package demo
+import "context"
+type App struct{}
+//bracket:command hello -> @App.Hello
+func (a *App) Hello() error { return nil }
+`,
+			wantErr: "must have signature",
+		},
+		{
+			name: "reserved CommandsWith",
+			source: `package demo
+import "context"
+var CommandsWith = 1
+//bracket:command greet
+func Greet(ctx context.Context, args []string) error { return nil }
+`,
+			wantErr: "reserved",
+		},
+	}
+
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			dir := writePackage(t, map[string]string{"commands.go": testCase.source})
+			pkg, err := load.Load(dir, OutputFile)
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			if _, err := Scan(pkg); err == nil {
+				t.Fatal("Scan succeeded, want error")
+			} else if !strings.Contains(err.Error(), testCase.wantErr) {
+				t.Fatalf("error = %q, want substring %q", err, testCase.wantErr)
+			}
+		})
 	}
 }

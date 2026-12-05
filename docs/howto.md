@@ -30,6 +30,34 @@ RegisterRoutesWith(router, container)
 
 `RegisterRoutes(router)` de çalışır; container'ı kendisi `NewContainer()` ile oluşturur ve hata durumunda panic eder.
 
+## Container komutunu bağlama
+
+```go
+//bracket:inject
+type App struct {
+	Store *TodoStore
+}
+
+//bracket:command seed -> @App.Seed
+func (a *App) Seed(ctx context.Context, args []string) error {
+	return a.Store.Seed(ctx)
+}
+```
+
+Container komutu varsa `Commands` yerine `CommandsWith(container)` üretilir:
+
+```go
+container, err := NewContainer()
+if err != nil {
+	return err
+}
+if err := console.Run(ctx, CommandsWith(container), os.Args[1:]); err != nil {
+	return err
+}
+```
+
+Düz komutlar (`//bracket:command greet`) değişmeden çalışır; ikisi karışık kullanılabilir.
+
 ## HTML hata sayfası
 
 ```go
