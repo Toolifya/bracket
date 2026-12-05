@@ -91,6 +91,30 @@ func (c *rlConn) ExecContext(_ context.Context, query string, args []driver.Name
 		}
 		c.state.rows[bucket] = rlRow{hits: 1, reset: reset}
 		return rlResult(1), nil
+	case strings.Contains(query, "DELETE FROM rate_limits WHERE reset_at"):
+		if len(args) != 1 {
+			return nil, errors.New("unexpected purge args")
+		}
+		now := args[0].Value.(int64)
+		removed := int64(0)
+		for bucket, row := range c.state.rows {
+			if row.reset <= now {
+				delete(c.state.rows, bucket)
+				removed++
+			}
+		}
+		return rlResult(removed), nil
+	case strings.Contains(query, "DELETE FROM rate_limits WHERE bucket"):
+		if len(args) != 1 {
+			return nil, errors.New("unexpected reset args")
+		}
+		bucket := args[0].Value.(string)
+		_, ok := c.state.rows[bucket]
+		delete(c.state.rows, bucket)
+		if ok {
+			return rlResult(1), nil
+		}
+		return rlResult(0), nil
 	default:
 		return nil, errors.New("unexpected exec: " + query)
 	}

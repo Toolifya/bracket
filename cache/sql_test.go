@@ -184,6 +184,9 @@ func (c *fakeConn) QueryContext(ctx context.Context, query string, args []driver
 	if c.db.fail {
 		return nil, errors.New("fake: failure")
 	}
+	if query == countCache {
+		return &fakeRows{columns: []string{"count"}, values: [][]driver.Value{{int64(len(c.db.rows))}}}, nil
+	}
 	if query != getCache {
 		return nil, fmt.Errorf("fake: unexpected query %q", query)
 	}
@@ -263,6 +266,16 @@ func (c *fakeConn) ExecContext(ctx context.Context, query string, args []driver.
 	case clearCache:
 		c.db.rows = make(map[string]fakeRow)
 		return fakeResult{}, nil
+	case purgeCache:
+		now := args[0].Value.(int64)
+		removed := int64(0)
+		for key, row := range c.db.rows {
+			if row.expiresAt > 0 && row.expiresAt <= now {
+				delete(c.db.rows, key)
+				removed++
+			}
+		}
+		return fakeResult{affected: removed}, nil
 	case deleteCachePrefix:
 		pattern, err := namedString(args, 0)
 		if err != nil {

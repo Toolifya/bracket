@@ -217,6 +217,8 @@ func nowExpression(dialect Dialect) string {
 	switch normalizeDialect(dialect).(type) {
 	case Dollar, *Dollar:
 		return "now()"
+	case Bracket, *Bracket:
+		return "SYSUTCDATETIME()"
 	default:
 		return "CURRENT_TIMESTAMP"
 	}

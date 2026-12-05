@@ -622,7 +622,7 @@ if err != nil {
 }
 defer db.Close()</code></pre></div>
 
-        <p><code>Question</code> SQLite/MySQL, <code>Dollar</code> PostgreSQL içindir. Sorgular saf builder'larla kurulur; değerler her zaman placeholder argümanıdır:</p>
+        <p><code>Question</code> SQLite, <code>Dollar</code> PostgreSQL, <code>Backtick</code> MySQL ve <code>Bracket</code> SQL Server içindir. Sorgular saf builder'larla kurulur; değerler her zaman placeholder argümanıdır:</p>
         <div class="code"><pre><code class="language-go">query, args, err := database.Select("id", "name").
 	From("users").
 	WhereEq("id", 42).
@@ -638,6 +638,13 @@ defer db.Close()</code></pre></div>
 	Limit(20).
 	Build()</code></pre></div>
         <p>Filtre yardımcıları: <code>WhereNe</code>, <code>WhereGt</code>/<code>WhereGte</code>/<code>WhereLt</code>/<code>WhereLte</code> ve <code>WhereContains</code>. <code>WhereContains</code> LIKE jokerlerini kaçırır.</p>
+        <p>Builder'lar <code>DISTINCT</code>, CTE (<code>With</code>), <code>UNION</code>/<code>UNION ALL</code>, <code>RIGHT</code>/<code>FULL JOIN</code>, <code>BETWEEN</code>/<code>LIKE</code>/<code>NOT IN</code>, <code>FOR UPDATE</code>/<code>FOR SHARE</code>, upsert (<code>OnConflict</code>/<code>OnDuplicateKey</code>), <code>Returning</code> ve <code>Expr</code> destekler.</p>
+        <div class="code"><pre><code class="language-go">database.InsertInto("users").Columns("id", "name").Values(1, "Ada").
+	OnConflict("id").DoUpdate("name", database.Expr("excluded.name"))</code></pre></div>
+        <p><code>Get</code> ve <code>All</code>, satırları struct'lara (<code>db</code>, sonra <code>json</code> etiketi, sonra alan adı; büyük/küçük harf duyarsız) veya skalerlere tarar; bilinmeyen kolonlar atlanır, NULL için pointer alanlar <code>nil</code> kalır.</p>
+        <div class="code"><pre><code class="language-go">var users []User
+err := database.All(ctx, db, &users, "SELECT id, name FROM users WHERE active = ?", true)</code></pre></div>
+        <p>Session, cache ve rate limiter SQL store'ları <code>NewSQLStoreWith(exec)</code> / <code>NewSQLRateLimitStoreWith(exec)</code> ile transaction içinde de çalışır. <code>Purge</code> süresi dolmuş kayıtları siler; cache <code>Len</code>, rate limiter <code>Reset</code> sunar.</p>
         <p>Sayfalama: <code>database.NewPage(number, size)</code> normalizasyon yapar (varsayılan 20, üst sınır 100); <code>Paginate(page)</code> <code>LIMIT</code>/<code>OFFSET</code> uygular.</p>
 
         <p><code>Update</code> ve <code>DeleteFrom</code> en az bir koşul ister; tüm satırlar için açıkça <code>.All()</code> çağrılır. Tablo/sütun adları katı bir tanımlayıcı kuralıyla doğrulanır.</p>
@@ -1001,7 +1008,7 @@ if err := scheduled.Run(ctx); err != nil {
               <tr><td><code>github.com/Toolifya/bracket/view</code></td><td>embed edilmiş şablonlar, layout/partial sözleşmesi</td></tr>
               <tr><td><code>github.com/Toolifya/bracket/console</code></td><td>komut arayüzü, registry çözümü ve yürütme</td></tr>
               <tr><td><code>github.com/Toolifya/bracket/scheduler</code></td><td>cron ayrıştırma, görev doğrulama ve zamanlayıcı</td></tr>
-              <tr><td><code>github.com/Toolifya/bracket/database</code></td><td>bağlantı yönetimi, SQL builder'ları, migration runner</td></tr>
+              <tr><td><code>github.com/Toolifya/bracket/database</code></td><td>bağlantı yönetimi, SQL builder'ları, tarama, dialect'ler, migration runner</td></tr>
               <tr><td><code>github.com/Toolifya/bracket/middleware</code></td><td>Logger, RequestID, ClientIP, SecureHeaders, CSRF, RateLimiter, BodyLimit, SignedURL, CORS</td></tr>
               <tr><td><code>github.com/Toolifya/bracket/internal/*</code></td><td>annotation ayrıştırma ve kod üretimi</td></tr>
             </tbody>

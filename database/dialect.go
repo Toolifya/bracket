@@ -1,6 +1,9 @@
 package database
 
-import "strconv"
+import (
+	"strconv"
+	"strings"
+)
 
 // Dialect controls placeholder syntax and identifier quoting.
 type Dialect interface {
@@ -11,8 +14,8 @@ type Dialect interface {
 	Quote(identifier string) string
 }
 
-// Question uses ? placeholders and double-quoted identifiers. It serves
-// SQLite and MySQL (with backslash quotes disabled).
+// Question uses ? placeholders and double-quoted identifiers. It serves SQLite
+// and databases that follow SQL-standard quoting.
 type Question struct{}
 
 // Placeholder implements Dialect.
@@ -22,7 +25,7 @@ func (Question) Placeholder(int) string {
 
 // Quote implements Dialect.
 func (Question) Quote(identifier string) string {
-	return `"` + identifier + `"`
+	return quoteDouble(identifier)
 }
 
 // Dollar uses PostgreSQL-style $1, $2 placeholders and double quotes.
@@ -35,7 +38,46 @@ func (Dollar) Placeholder(position int) string {
 
 // Quote implements Dialect.
 func (Dollar) Quote(identifier string) string {
-	return `"` + identifier + `"`
+	return quoteDouble(identifier)
+}
+
+// Backtick uses ? placeholders and MySQL backtick identifiers.
+type Backtick struct{}
+
+// Placeholder implements Dialect.
+func (Backtick) Placeholder(int) string {
+	return "?"
+}
+
+// Quote implements Dialect.
+func (Backtick) Quote(identifier string) string {
+	return quoteBacktick(identifier)
+}
+
+// Bracket uses SQL Server-style @p1, @p2 placeholders and [bracket]
+// identifiers.
+type Bracket struct{}
+
+// Placeholder implements Dialect.
+func (Bracket) Placeholder(position int) string {
+	return "@p" + strconv.Itoa(position)
+}
+
+// Quote implements Dialect.
+func (Bracket) Quote(identifier string) string {
+	return quoteBracket(identifier)
+}
+
+func quoteDouble(identifier string) string {
+	return `"` + strings.ReplaceAll(identifier, `"`, `""`) + `"`
+}
+
+func quoteBacktick(identifier string) string {
+	return "`" + strings.ReplaceAll(identifier, "`", "``") + "`"
+}
+
+func quoteBracket(identifier string) string {
+	return "[" + strings.ReplaceAll(identifier, "]", "]]") + "]"
 }
 
 func normalizeDialect(dialect Dialect) Dialect {
