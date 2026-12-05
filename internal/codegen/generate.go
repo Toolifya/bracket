@@ -148,7 +148,7 @@ func run(dir string, write bool) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	scheduleContent, err := scheduler.Render(scheduleModel)
+	scheduleContent, err := scheduler.RenderWith(scheduleModel, containerModel)
 	if err != nil {
 		return Result{}, err
 	}
@@ -157,7 +157,7 @@ func run(dir string, write bool) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	policyContent, err := policy.Render(policyModel)
+	policyContent, err := policy.RenderWith(policyModel, containerModel)
 	if err != nil {
 		return Result{}, err
 	}

@@ -1,7 +1,6 @@
 package scheduler
 
 import (
-	"errors"
 	"fmt"
 	"go/ast"
 	"go/token"
@@ -35,9 +34,11 @@ func Scan(pkg *load.Package) (*Model, error) {
 	}
 	model.PackagePath = pkg.ImportPath
 
-	if object := typed.Scope().Lookup("Schedules"); object != nil {
-		return nil, fmt.Errorf("%s: bracket: identifier Schedules is reserved for the generated task list",
-			pkg.Fset.Position(object.Pos()))
+	for _, reserved := range []string{"Schedules", "SchedulesWith"} {
+		if object := typed.Scope().Lookup(reserved); object != nil {
+			return nil, fmt.Errorf("%s: bracket: identifier %s is reserved for the generated task list",
+				pkg.Fset.Position(object.Pos()), reserved)
+		}
 	}
 
 	for _, candidate := range found {
@@ -48,21 +49,39 @@ func Scan(pkg *load.Package) (*Model, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", candidate.pos, err)
 		}
-		object, ok := typed.Scope().Lookup(candidate.decl.Name.Name).(*types.Func)
-		if !ok {
-			return nil, fmt.Errorf("%s: bracket: scheduled function %s could not be resolved",
-				candidate.pos, candidate.decl.Name.Name)
+		if candidate.diController == "" {
+			object, ok := typed.Scope().Lookup(candidate.decl.Name.Name).(*types.Func)
+			if !ok {
+				return nil, fmt.Errorf("%s: bracket: scheduled function %s could not be resolved",
+					candidate.pos, candidate.decl.Name.Name)
+			}
+			signature, ok := object.Type().(*types.Signature)
+			if !ok || !validSignature(signature) {
+				return nil, fmt.Errorf("%s: bracket: scheduled function %s must have signature func(context.Context) error",
+					candidate.pos, candidate.decl.Name.Name)
+			}
+			model.Tasks = append(model.Tasks, Task{
+				Name: candidate.name,
+				Cron: schedule.String(),
+				Func: candidate.decl.Name.Name,
+				Pos:  candidate.pos,
+			})
+			continue
 		}
-		signature, ok := object.Type().(*types.Signature)
-		if !ok || !validSignature(signature) {
-			return nil, fmt.Errorf("%s: bracket: scheduled function %s must have signature func(context.Context) error",
+		signature, err := containerMethodSignature(typed, candidate)
+		if err != nil {
+			return nil, err
+		}
+		if !validMethodSignature(signature) {
+			return nil, fmt.Errorf("%s: bracket: container scheduled task %s must have signature func(context.Context) error",
 				candidate.pos, candidate.decl.Name.Name)
 		}
 		model.Tasks = append(model.Tasks, Task{
-			Name: candidate.name,
-			Cron: schedule.String(),
-			Func: candidate.decl.Name.Name,
-			Pos:  candidate.pos,
+			Name:         candidate.name,
+			Cron:         schedule.String(),
+			DIController: candidate.diController,
+			DIMethod:     candidate.diMethod,
+			Pos:          candidate.pos,
 		})
 	}
 
@@ -81,10 +100,12 @@ func Scan(pkg *load.Package) (*Model, error) {
 }
 
 type candidate struct {
-	decl *ast.FuncDecl
-	name string
-	cron string
-	pos  token.Position
+	decl         *ast.FuncDecl
+	name         string
+	cron         string
+	diController string
+	diMethod     string
+	pos          token.Position
 }
 
 func directives(pkg *load.Package) ([]candidate, error) {
@@ -112,39 +133,122 @@ func directives(pkg *load.Package) ([]candidate, error) {
 				if !ok {
 					return nil, fmt.Errorf("%s: bracket: //bracket:schedule must be in the doc comment of a function", pos)
 				}
-				if function.Recv != nil {
-					return nil, fmt.Errorf("%s: bracket: scheduled task %s must be a package-level function, not a method",
-						pos, function.Name.Name)
-				}
 				if function.Body == nil {
 					return nil, fmt.Errorf("%s: bracket: scheduled function %s must have a body",
 						pos, function.Name.Name)
+				}
+				name, cron, controller, method, err := parseDirective(args, pos)
+				if err != nil {
+					return nil, err
+				}
+				if err := checkReceiver(function, controller, method, pos); err != nil {
+					return nil, err
 				}
 				if previous, duplicate := seen[function]; duplicate {
 					return nil, fmt.Errorf("%s: bracket: function %s already has a schedule directive at %s",
 						pos, function.Name.Name, previous)
 				}
-				name, cron, err := splitArgs(args)
-				if err != nil {
-					return nil, fmt.Errorf("%s: %w", pos, err)
-				}
 				seen[function] = pos
-				found = append(found, candidate{decl: function, name: name, cron: cron, pos: pos})
+				found = append(found, candidate{
+					decl:         function,
+					name:         name,
+					cron:         cron,
+					diController: controller,
+					diMethod:     method,
+					pos:          pos,
+				})
 			}
 		}
 	}
 	return found, nil
 }
 
-func splitArgs(args string) (string, string, error) {
+// parseDirective splits "NAME CRON [-> @Controller.Method]" into its parts.
+func parseDirective(args string, pos token.Position) (string, string, string, string, error) {
 	fields := strings.Fields(args)
 	if len(fields) == 0 {
-		return "", "", errors.New("bracket: schedule name is empty")
+		return "", "", "", "", fmt.Errorf("%s: bracket: schedule name is empty", pos)
 	}
-	if len(fields) == 1 {
-		return "", "", errors.New("bracket: schedule directive needs NAME followed by a cron expression")
+	name := fields[0]
+	rest := fields[1:]
+
+	arrow := -1
+	for index, field := range rest {
+		if field == "->" {
+			arrow = index
+			break
+		}
 	}
-	return fields[0], strings.Join(fields[1:], " "), nil
+	if arrow < 0 {
+		if len(rest) == 0 {
+			return "", "", "", "", fmt.Errorf("%s: bracket: schedule directive needs NAME followed by a cron expression", pos)
+		}
+		return name, strings.Join(rest, " "), "", "", nil
+	}
+
+	cronFields := rest[:arrow]
+	if len(cronFields) == 0 {
+		return "", "", "", "", fmt.Errorf("%s: bracket: schedule directive needs NAME followed by a cron expression", pos)
+	}
+	diFields := rest[arrow+1:]
+	if len(diFields) != 1 || !strings.HasPrefix(diFields[0], "@") {
+		return "", "", "", "", fmt.Errorf("%s: bracket: container schedule must end with @Controller.Method", pos)
+	}
+	controller, method, ok := strings.Cut(strings.TrimPrefix(diFields[0], "@"), ".")
+	if !ok || !validIdentifier(controller) || !validIdentifier(method) {
+		return "", "", "", "", fmt.Errorf("%s: bracket: container schedule %q must look like @Controller.Method",
+			pos, diFields[0])
+	}
+	return name, strings.Join(cronFields, " "), controller, method, nil
+}
+
+// checkReceiver ties a directive to the function it annotates: plain tasks must
+// be package-level functions, container tasks must be methods on the named
+// controller.
+func checkReceiver(function *ast.FuncDecl, controller, method string, pos token.Position) error {
+	if controller == "" {
+		if function.Recv != nil {
+			return fmt.Errorf("%s: bracket: scheduled task %s must be a package-level function, not a method; use @%s.%s for a container task",
+				pos, function.Name.Name, receiverTypeName(function.Recv), function.Name.Name)
+		}
+		return nil
+	}
+	if function.Recv == nil {
+		return fmt.Errorf("%s: bracket: container scheduled task %s must be a method on %s, not a package-level function",
+			pos, function.Name.Name, controller)
+	}
+	if got := receiverTypeName(function.Recv); got != controller {
+		return fmt.Errorf("%s: bracket: container scheduled task %s is a method on %s, not %s",
+			pos, function.Name.Name, got, controller)
+	}
+	if function.Name.Name != method {
+		return fmt.Errorf("%s: bracket: container scheduled task %s.%s does not match the method %s",
+			pos, controller, method, function.Name.Name)
+	}
+	return nil
+}
+
+func receiverTypeName(recv *ast.FieldList) string {
+	if recv == nil || len(recv.List) == 0 {
+		return ""
+	}
+	switch typ := recv.List[0].Type.(type) {
+	case *ast.Ident:
+		return typ.Name
+	case *ast.StarExpr:
+		if ident, ok := typ.X.(*ast.Ident); ok {
+			return ident.Name
+		}
+	case *ast.IndexExpr:
+		if ident, ok := typ.X.(*ast.Ident); ok {
+			return ident.Name
+		}
+	case *ast.IndexListExpr:
+		if ident, ok := typ.X.(*ast.Ident); ok {
+			return ident.Name
+		}
+	}
+	return ""
 }
 
 func validateName(name string) error {
@@ -162,8 +266,68 @@ func validateName(name string) error {
 	return nil
 }
 
+func validIdentifier(name string) bool {
+	if name == "" {
+		return false
+	}
+	for index, r := range name {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r == '_':
+		case r >= '0' && r <= '9' && index > 0:
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// containerMethodSignature resolves a container task to the signature of its
+// method on the named controller type.
+func containerMethodSignature(pkg *types.Package, candidate candidate) (*types.Signature, error) {
+	typeName, ok := pkg.Scope().Lookup(candidate.diController).(*types.TypeName)
+	if !ok {
+		return nil, fmt.Errorf("%s: bracket: container scheduled task %s could not resolve type %s",
+			candidate.pos, candidate.decl.Name.Name, candidate.diController)
+	}
+	named, ok := types.Unalias(typeName.Type()).(*types.Named)
+	if !ok {
+		return nil, fmt.Errorf("%s: bracket: container scheduled task %s: %s is not a named type",
+			candidate.pos, candidate.decl.Name.Name, candidate.diController)
+	}
+	object, _, _ := types.LookupFieldOrMethod(named, true, pkg, candidate.diMethod)
+	function, ok := object.(*types.Func)
+	if !ok {
+		return nil, fmt.Errorf("%s: bracket: container scheduled task %s: %s has no method %s",
+			candidate.pos, candidate.decl.Name.Name, candidate.diController, candidate.diMethod)
+	}
+	signature, ok := function.Type().(*types.Signature)
+	if !ok {
+		return nil, fmt.Errorf("%s: bracket: container scheduled task %s could not be resolved",
+			candidate.pos, candidate.decl.Name.Name)
+	}
+	return signature, nil
+}
+
+// validSignature reports whether signature is a plain scheduled function:
+// func(context.Context) error.
 func validSignature(signature *types.Signature) bool {
-	if signature == nil || signature.Recv() != nil || signature.TypeParams().Len() > 0 || signature.Variadic() {
+	if signature == nil || signature.Recv() != nil {
+		return false
+	}
+	return validTaskSignature(signature)
+}
+
+// validMethodSignature reports whether signature is a container task method:
+// func(Recv) (context.Context) error.
+func validMethodSignature(signature *types.Signature) bool {
+	if signature == nil || signature.Recv() == nil {
+		return false
+	}
+	return validTaskSignature(signature)
+}
+
+func validTaskSignature(signature *types.Signature) bool {
+	if signature.TypeParams().Len() > 0 || signature.Variadic() {
 		return false
 	}
 	if signature.Params().Len() != 1 || signature.Results().Len() != 1 {

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Toolifya/bracket/internal/di"
 	"github.com/Toolifya/bracket/internal/load"
 )
 
@@ -259,5 +260,146 @@ func Cleanup(ctx Context) error { return nil }
 	}
 	if len(model.Tasks) != 1 || model.Tasks[0].Func != "Cleanup" {
 		t.Fatalf("tasks = %#v", model.Tasks)
+	}
+}
+
+func TestRenderContainerSchedule(t *testing.T) {
+	dir := writePackage(t, map[string]string{
+		"schedules.go": `package demo
+
+import "context"
+
+//bracket:inject
+type App struct{}
+
+//bracket:schedule cleanup 0 3 * * * -> @App.Cleanup
+func (a *App) Cleanup(ctx context.Context) error { return nil }
+`,
+	})
+	pkg, err := load.Load(dir, OutputFile)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	model, err := Scan(pkg)
+	if err != nil {
+		t.Fatalf("Scan: %v", err)
+	}
+	if len(model.Tasks) != 1 || !model.Tasks[0].IsContainer() {
+		t.Fatalf("tasks = %#v", model.Tasks)
+	}
+	container, err := di.Scan(pkg)
+	if err != nil {
+		t.Fatalf("di.Scan: %v", err)
+	}
+	source, err := RenderWith(model, container)
+	if err != nil {
+		t.Fatalf("RenderWith: %v", err)
+	}
+	text := string(source)
+	for _, want := range []string{
+		"func SchedulesWith(container *Container) []scheduler.Task",
+		"Run: container.App.Cleanup",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("generated source does not contain %q:\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "var Schedules") {
+		t.Errorf("container tasks must not generate a plain Schedules var:\n%s", text)
+	}
+}
+
+func TestRenderContainerScheduleErrors(t *testing.T) {
+	model := &Model{PackageName: "demo", Tasks: []Task{
+		{Name: "cleanup", Cron: "0 3 * * *", DIController: "App", DIMethod: "Cleanup"},
+	}}
+	if _, err := RenderWith(model, nil); err == nil || !strings.Contains(err.Error(), "needs a container provider") {
+		t.Fatalf("nil container error = %v", err)
+	}
+	if _, err := RenderWith(model, &di.Model{}); err == nil || !strings.Contains(err.Error(), "no //bracket:provide") {
+		t.Fatalf("missing provider error = %v", err)
+	}
+}
+
+func TestScanContainerScheduleErrors(t *testing.T) {
+	tests := []struct {
+		name    string
+		source  string
+		wantErr string
+	}{
+		{
+			name: "controller on function",
+			source: `package demo
+import "context"
+//bracket:schedule cleanup 0 3 * * * -> @App.Cleanup
+func Cleanup(ctx context.Context) error { return nil }
+`,
+			wantErr: "must be a method on App",
+		},
+		{
+			name: "receiver mismatch",
+			source: `package demo
+import "context"
+type App struct{}
+type Other struct{}
+//bracket:schedule cleanup 0 3 * * * -> @App.Cleanup
+func (o *Other) Cleanup(ctx context.Context) error { return nil }
+`,
+			wantErr: "is a method on Other, not App",
+		},
+		{
+			name: "method name mismatch",
+			source: `package demo
+import "context"
+type App struct{}
+//bracket:schedule cleanup 0 3 * * * -> @App.Cleanup
+func (a *App) Purge(ctx context.Context) error { return nil }
+`,
+			wantErr: "does not match the method Purge",
+		},
+		{
+			name: "bad container syntax",
+			source: `package demo
+import "context"
+type App struct{}
+//bracket:schedule cleanup 0 3 * * * -> @App
+func (a *App) Cleanup(ctx context.Context) error { return nil }
+`,
+			wantErr: "must look like @Controller.Method",
+		},
+		{
+			name: "method signature",
+			source: `package demo
+import "context"
+type App struct{}
+//bracket:schedule cleanup 0 3 * * * -> @App.Cleanup
+func (a *App) Cleanup() error { return nil }
+`,
+			wantErr: "must have signature",
+		},
+		{
+			name: "reserved SchedulesWith",
+			source: `package demo
+import "context"
+var SchedulesWith = 1
+//bracket:schedule cleanup 0 3 * * *
+func Cleanup(ctx context.Context) error { return nil }
+`,
+			wantErr: "reserved",
+		},
+	}
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			dir := writePackage(t, map[string]string{"schedules.go": testCase.source})
+			pkg, err := load.Load(dir, OutputFile)
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			if _, err := Scan(pkg); err == nil {
+				t.Fatal("Scan succeeded, want error")
+			} else if !strings.Contains(err.Error(), testCase.wantErr) {
+				t.Fatalf("error = %q, want substring %q", err, testCase.wantErr)
+			}
+		})
 	}
 }

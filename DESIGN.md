@@ -183,7 +183,7 @@ Auth iki katmandan oluşur. `github.com/Toolifya/bracket/auth` runtime yardımc�
 - `policy.go`: `Policy`, `Check`, `NewPolicy`, `Authorize` ve `UnknownPolicyError`.
 - `errors.go`: `ErrUnauthenticated` (401), `ErrForbidden` (403) ve mesajlı üreticiler.
 
-`internal/policy` yalnızca `//bracket:policy` taramasını, imza doğrulamasını ve `policies_gen.go` üretimini yapar. Üretilen dosya uygulama paketinde şu sözleşmeyi açar:
+`internal/policy` yalnızca `//bracket:policy` taramasını, imza doğrulamasını ve `policies_gen.go` üretimini yapar. Tüm politikalar düzse üretilen dosya uygulama paketinde şu sözleşmeyi açar:
 
 ```go
 var Policies = []auth.Policy{ auth.NewPolicy("admin", AdminPolicy) }
@@ -191,7 +191,9 @@ var Policies = []auth.Policy{ auth.NewPolicy("admin", AdminPolicy) }
 func CheckPolicy(ctx context.Context, user *auth.User, name string) error
 ```
 
-Politika gövdesi uygulama kodudur; `auth.Authorize` politikayı ada göre çözer ve bilinmeyen adda `*auth.UnknownPolicyError` döndürür. `Policies` ve `CheckPolicy` adları rezervedir.
+`//bracket:policy admin -> @App.AdminPolicy` biçiminde container politikası varsa bunun yerine `PoliciesWith(container *Container)` ve `CheckPolicyWith(ctx, container, user, name)` üretilir.
+
+Politika gövdesi uygulama kodudur; `auth.Authorize` politikayı ada göre çözer ve bilinmeyen adda `*auth.UnknownPolicyError` döndürür. `Policies`, `CheckPolicy`, `PoliciesWith` ve `CheckPolicyWith` adları rezervedir.
 
 `github.com/Toolifya/bracket/session` sunucu tarafı oturumları yönetir:
 
@@ -504,10 +506,10 @@ func Cleanup(ctx context.Context) error {
 }
 ```
 
-- Yönerge adı ve beş alanlı cron ifadesini taşır; imza tam olarak `func(context.Context) error` olmalıdır.
+- Yönerge adı ve beş alanlı cron ifadesini taşır; imza tam olarak `func(context.Context) error` olmalıdır. Container görevi `... -> @Controller.Method` ile yazılır; metot aynı imzaya sahip olmalı ve `@Controller` container'da `//bracket:provide` veya `//bracket:inject` ile bulunmalıdır.
 - Cron alanları dakika, saat, ayın günü, ay ve haftanın günüdür. `*`, tek değer, liste, aralık ve `/adım` desteklenir. Haftanın günü `0` veya `7` pazar, `1` pazartesidir. Ay ve gün adları desteklenmez.
 - Ayın günü ile haftanın günü ikisi de kısıtlıysa standart cron gibi OR uygulanır; aksi halde kısıtlı alan AND gibi davranır.
-- `bracket generate` görevleri ada göre sıralayıp `schedules_gen.go` içindeki `Schedules` değişkenine kaydeder; bu ad rezervedir. `scheduler.New(Schedules...)` ifadeleri ve imzaları yeniden doğrular.
+- `bracket generate` görevleri ada göre sıralar; tümü düzse `schedules_gen.go` içindeki `Schedules` değişkenini, en az bir container görevi varsa `SchedulesWith(container)` fonksiyonunu üretir. `Schedules` ve `SchedulesWith` adları rezervedir. `scheduler.New(Schedules...)` ifadeleri ve imzaları yeniden doğrular.
 - `scheduler.Schedule` ayrıştırılmış cron ifadesidir; `Parse`, `Matches` ve `Next` sunar. `Next` verilen zamandan sonraki ilk dakikayı bulur; on yıl içinde eşleşme yoksa `false` döner.
 - `Scheduler.Run(ctx)` dakika sınırlarında bekleyen görevleri eşzamanlı çalıştırır. `RunOnce(ctx, now)` test ve elle çalıştırma içindir; oluşan hataları döndürür. `WithErrorHandler` ile `Run` sırasındaki görev hataları raporlanır; varsayılan olarak sessizce yutulur. Panic, `scheduler: task ... panicked` hatasına çevrilir ve döngü durmaz.
 - Hiçbir adımda üçüncü taraf cron kütüphanesi kullanılmaz.

@@ -62,8 +62,10 @@ annotations:
   //bracket:migration NAME (on a migration function)
   //bracket:command NAME             (plain command function)
   //bracket:command NAME -> @C.Method (container command via DI)
-  //bracket:schedule NAME CRON (on a scheduled task function)
-  //bracket:policy NAME (on an authorization function)
+  //bracket:schedule NAME CRON       (plain task function)
+  //bracket:schedule NAME CRON -> @C.M (container task via DI)
+  //bracket:policy NAME              (plain policy function)
+  //bracket:policy NAME -> @C.Method  (container policy via DI)
   //bracket:view NAME (renders views/NAME.html inside views/layout.html)
   validate:"required,min=2,email"            (on request struct fields)
 
