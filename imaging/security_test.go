@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"io"
 	"testing"
 )
 
@@ -52,6 +53,23 @@ func TestThumbnailSmallImageStillWorks(t *testing.T) {
 		t.Fatal(err)
 	}
 	output, err := Thumbnail(bytes.NewReader(encoded.Bytes()), 1, 1)
+	if err != nil {
+		t.Fatalf("Thumbnail: %v", err)
+	}
+	if len(output) == 0 {
+		t.Fatal("empty output")
+	}
+}
+
+type readerOnly struct{ io.Reader }
+
+func TestThumbnailBuffersNonSeekableInput(t *testing.T) {
+	source := image.NewNRGBA(image.Rect(0, 0, 2, 2))
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, source); err != nil {
+		t.Fatal(err)
+	}
+	output, err := Thumbnail(readerOnly{bytes.NewReader(encoded.Bytes())}, 1, 1)
 	if err != nil {
 		t.Fatalf("Thumbnail: %v", err)
 	}
