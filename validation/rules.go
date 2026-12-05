@@ -3,6 +3,7 @@ package validation
 import (
 	"net/mail"
 	"net/url"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -19,11 +20,20 @@ func Email(value string) bool {
 	return err == nil && address.Address == value
 }
 
-// URL reports whether value is an absolute web URL with a scheme and host.
-// Relative paths and mailto-style addresses are rejected.
+// URL reports whether value is an absolute HTTP or HTTPS URL with a host.
+// Relative paths, userinfo and other schemes (javascript, data, mailto, ftp)
+// are rejected.
 func URL(value string) bool {
 	parsed, err := url.Parse(value)
-	return err == nil && parsed.Scheme != "" && parsed.Host != ""
+	if err != nil || parsed.Host == "" || parsed.User != nil {
+		return false
+	}
+	switch strings.ToLower(parsed.Scheme) {
+	case "http", "https":
+		return true
+	default:
+		return false
+	}
 }
 
 // UUID reports whether value is a canonical 8-4-4-4-12 hexadecimal UUID.

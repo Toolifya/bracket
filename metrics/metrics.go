@@ -108,7 +108,9 @@ func (r *Registry) Reset() {
 
 // Middleware records method, matched route, status and duration for each
 // request. Register it inside the kernel chain; it uses Context.Route so
-// parameterised paths share one label.
+// parameterised paths share one label. The metrics endpoint itself is not
+// authenticated; mount it behind auth when it is reachable from an untrusted
+// network.
 func (r *Registry) Middleware() http.Middleware {
 	return func(next http.HandlerFunc) http.HandlerFunc {
 		return func(c *http.Context) error {

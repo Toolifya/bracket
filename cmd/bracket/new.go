@@ -62,6 +62,13 @@ options:
 		}
 	}
 	options.module = strings.TrimSpace(options.module)
+	if options.module == "" {
+		options.module = defaultModuleFor(options.dir)
+	}
+	if !validModulePath(options.module) {
+		fmt.Fprintf(stderr, "bracket: invalid module path %q\n", options.module)
+		return 2
+	}
 	options.template = strings.ToLower(strings.TrimSpace(options.template))
 	if !validTemplate(options.template) {
 		fmt.Fprintf(stderr, "bracket: unknown template %q (want minimal, api or web)\n", options.template)
@@ -97,9 +104,6 @@ options:
 	}
 
 	name := options.module
-	if name == "" {
-		name = defaultModuleFor(options.dir)
-	}
 	if err := scaffold(absDir, name, absRoot, options.template); err != nil {
 		fmt.Fprintf(stderr, "bracket: %v\n", err)
 		return 1
@@ -208,6 +212,31 @@ func validTemplate(value string) bool {
 	default:
 		return false
 	}
+}
+
+// validModulePath accepts the characters Go allows in a module path and
+// rejects separators that could break the generated go.mod or Go source.
+func validModulePath(path string) bool {
+	if path == "" || strings.HasPrefix(path, "/") || strings.HasSuffix(path, "/") || strings.Contains(path, "//") {
+		return false
+	}
+	for _, segment := range strings.Split(path, "/") {
+		if segment == "" || segment == "." || segment == ".." {
+			return false
+		}
+	}
+	for index := 0; index < len(path); index++ {
+		char := path[index]
+		switch {
+		case char >= 'a' && char <= 'z',
+			char >= 'A' && char <= 'Z',
+			char >= '0' && char <= '9',
+			char == '/', char == '.', char == '-', char == '_', char == '~':
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func defaultModuleFor(dir string) string {

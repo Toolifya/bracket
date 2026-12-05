@@ -35,7 +35,8 @@ type Manager struct {
 }
 
 // New creates a manager. A nil store panics because every request would fail
-// without a place to persist sessions.
+// without a place to persist sessions. The Secure cookie attribute defaults to
+// false for local HTTP development; call WithSecure(true) in production.
 func New(store Store, options ...Option) *Manager {
 	if store == nil {
 		panic("session: nil store")

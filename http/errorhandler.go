@@ -1,6 +1,9 @@
 package http
 
-import "errors"
+import (
+	"errors"
+	stdhttp "net/http"
+)
 
 // ErrorHandler converts an error into a response.
 type ErrorHandler func(*Context, error)
@@ -15,9 +18,18 @@ func DefaultErrorHandler(c *Context, err error) {
 	if e == nil {
 		e = Internal("")
 	}
+	message := e.Message
+	if e.Status >= stdhttp.StatusInternalServerError {
+		// The kernel already logs the detailed error; never send a custom 5xx
+		// message to the client.
+		message = stdhttp.StatusText(e.Status)
+		if message == "" {
+			message = stdhttp.StatusText(stdhttp.StatusInternalServerError)
+		}
+	}
 	body := map[string]any{
 		"status":  e.Status,
-		"message": e.Message,
+		"message": message,
 	}
 	var validation ValidationError
 	if errors.As(err, &validation) {

@@ -202,7 +202,7 @@ func equalToken(provided, expected string) bool {
 
 func safeMethod(method string) bool {
 	switch method {
-	case stdhttp.MethodGet, stdhttp.MethodHead, stdhttp.MethodOptions, stdhttp.MethodTrace:
+	case stdhttp.MethodGet, stdhttp.MethodHead, stdhttp.MethodOptions:
 		return true
 	default:
 		return false

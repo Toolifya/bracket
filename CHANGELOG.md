@@ -17,6 +17,16 @@ Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://sem
 ### Güvenlik
 
 - `database.Update` sütun doğrulaması sıkılaştırıldı: `Set`/`Increment`/`Decrement` sütunları ayrı tutulup `Build` sırasında katı tanımlayıcı kuralıyla doğrulanıyor. `"name = 'x', admin"` gibi `" = "` içeren sütun adları artık `ErrInvalidIdentifier` döndürür; önceki sürümlerde bu, UPDATE ifadesine ek atama enjekte edebiliyordu.
+- `imaging.Thumbnail`/`ThumbnailJPEG` boyutları `image.DecodeConfig` ile decode'den önce doğrular; küçük ama dev boyut bildiren görseller `ErrImageTooLarge` döndürür. Seek edilemeyen girdiler `DefaultMaxImageBytes` ile sınırlı tamponlanır.
+- `auth.SignURL`/`VerifyURL` bozuk yüzde kodlamalı query'yi `ErrMalformedURL` ile reddeder.
+- `validation.URL` yalnızca `http`/`https` kabul eder ve userinfo'yu reddeder; `Context.Redirect` `javascript:`/`data:`/`vbscript:` ve kontrol karakterlerini reddeder; yeni `Context.RedirectLocal` yalnızca yerel yolları kabul eder.
+- `Migrator.WithTable` geçersiz tablo adını `Up`/`Status` çağrılarında `ErrInvalidIdentifier` ile döndürür.
+- `DefaultErrorHandler` 5xx yanıtlarında özel mesajı maskeleyip durum metnini döndürür; ayrıntı kernel tarafından loglanır.
+- `cache.MemoryStore.Get` süresi dolmuş girdiyi silerken sürüm kontrolü yapar; araya giren taze değer silinmez.
+- CSRF middleware TRACE metodunu güvenli metodlar listesinden çıkarır.
+- `session.MemoryStore` `Purge` sunar ve her 256 kayıtta süresi dolmuş oturumları temizler.
+- `Context.Text` biçimlendirme yapmadan düz metin yazar; `File.DetectContentType` bildirilen `text/html` türünü de `application/octet-stream`'e indirir.
+- `bracket new -module` modül yolunu doğrular; `metrics` dokümanı endpoint'in kimlik doğrulaması olmadığını belirtir.
 
 ## [1.4.0] - 2026-12-05
 
@@ -28,7 +38,7 @@ Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://sem
 ### Veritabanı
 
 - SQL builder'ları tamamlandı: `DISTINCT`, CTE (`With`), `UNION`/`UNION ALL`, `RIGHT`/`FULL JOIN`, `WhereNotIn`/`WhereBetween`/`WhereLike`, `FOR UPDATE`/`FOR SHARE`, upsert (`OnConflict`/`OnDuplicateKey`), `Returning` ve `Expr`.
-- Yeni dialect'ler: `Backtick` (MySQL) ve `Bracket` (SQL Server); `Question`/`Dollar`/`Backtick`/`Bracket` için güvenli tanımlayıcı kaçışı.
+- Yeni dialect'ler: `Backtick` (MySQL) ve `Bracket` (SQL Server); builder'lar tanımlayıcıları katı kuralla doğrular, `Quote` yalnızca ham SQL'de rezerve kelimeler için kullanılabilir.
 - `database.Get` / `database.All` ile struct/skaler satır tarama (`db`/`json` etiketleri, gömülü struct, pointer ve `sql.Scanner` alanları).
 - SQL store'ları: `NewSQLStoreWith` / `NewSQLRateLimitStoreWith` ile transaction uyumu; session/cache `Purge`, cache `Len`, rate limiter `Reset`.
 

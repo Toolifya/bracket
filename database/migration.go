@@ -46,8 +46,9 @@ func validMigrationName(name string) error {
 // Migrator applies migrations and records each applied version. The record
 // lives in the schema_migrations table.
 type Migrator struct {
-	db    *DB
-	table string
+	db       *DB
+	table    string
+	tableErr error
 }
 
 // NewMigrator returns a migrator for db.
@@ -55,12 +56,25 @@ func NewMigrator(db *DB) *Migrator {
 	return &Migrator{db: db, table: "schema_migrations"}
 }
 
-// WithTable overrides the tracking table name.
+// WithTable overrides the tracking table name. An invalid identifier is
+// remembered and returned by Up and Status.
 func (m *Migrator) WithTable(table string) *Migrator {
 	if strings.TrimSpace(table) != "" {
 		m.table = table
+		m.tableErr = checkIdentifiers("migration table", table)
 	}
 	return m
+}
+
+// validate checks the connection and the configured tracking table.
+func (m *Migrator) validate() error {
+	if m == nil || m.db == nil {
+		return ErrNilConnection
+	}
+	if m.tableErr != nil {
+		return m.tableErr
+	}
+	return checkIdentifiers("migration table", m.table)
 }
 
 // Up applies every migration that has not been applied yet and returns their
@@ -72,10 +86,7 @@ func (m *Migrator) WithTable(table string) *Migrator {
 // migrations older than the highest applied version are rejected: history is
 // append-only.
 func (m *Migrator) Up(ctx context.Context, migrations []Migration) ([]string, error) {
-	if m == nil || m.db == nil {
-		return nil, ErrNilConnection
-	}
-	if err := checkIdentifiers("migration table", m.table); err != nil {
+	if err := m.validate(); err != nil {
 		return nil, err
 	}
 	if len(migrations) == 0 {
@@ -134,8 +145,8 @@ func (m *Migrator) Up(ctx context.Context, migrations []Migration) ([]string, er
 
 // Status returns the applied versions in ascending order.
 func (m *Migrator) Status(ctx context.Context) ([]string, error) {
-	if m == nil || m.db == nil {
-		return nil, ErrNilConnection
+	if err := m.validate(); err != nil {
+		return nil, err
 	}
 	if err := m.ensureTable(ctx); err != nil {
 		return nil, err
@@ -160,6 +171,9 @@ func (m *Migrator) Status(ctx context.Context) ([]string, error) {
 
 // appliedVersions reads the tracking table into a set.
 func (m *Migrator) appliedVersions(ctx context.Context) (map[string]bool, error) {
+	if err := m.validate(); err != nil {
+		return nil, err
+	}
 	rows, err := m.db.Query(ctx, "SELECT version FROM "+m.table)
 	if err != nil {
 		return nil, err
@@ -207,6 +221,9 @@ func buildRecord(table, version string, dialect Dialect) (Builder, error) {
 
 // ensureTable creates the tracking table when it does not exist yet.
 func (m *Migrator) ensureTable(ctx context.Context) error {
+	if err := m.validate(); err != nil {
+		return err
+	}
 	_, err := m.db.Exec(ctx,
 		"CREATE TABLE IF NOT EXISTS "+m.table+" (version TEXT PRIMARY KEY, applied_at TIMESTAMP NOT NULL)")
 	return err

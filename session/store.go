@@ -30,7 +30,10 @@ type MemoryStore struct {
 	mu      sync.Mutex
 	entries map[string]memoryEntry
 	now     func() time.Time
+	saves   uint64
 }
+
+const memoryPurgeInterval = 256
 
 // NewMemoryStore creates an empty in-memory store.
 func NewMemoryStore() *MemoryStore {
@@ -83,7 +86,38 @@ func (s *MemoryStore) Save(ctx context.Context, id string, data Data, expiresAt 
 		s.entries = make(map[string]memoryEntry)
 	}
 	s.entries[id] = memoryEntry{data: clone, expiresAt: expiresAt}
+	s.saves++
+	if s.saves%memoryPurgeInterval == 0 {
+		s.purgeLocked()
+	}
 	return nil
+}
+
+// Purge removes expired sessions and returns the number deleted. MemoryStore
+// also runs this opportunistically every 256 saves so abandoned sessions do
+// not grow without bound.
+func (s *MemoryStore) Purge(ctx context.Context) (int, error) {
+	if s == nil {
+		return 0, ErrNilStore
+	}
+	if err := contextError(ctx); err != nil {
+		return 0, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.purgeLocked(), nil
+}
+
+func (s *MemoryStore) purgeLocked() int {
+	now := s.clock()
+	removed := 0
+	for id, entry := range s.entries {
+		if !entry.expiresAt.After(now) {
+			delete(s.entries, id)
+			removed++
+		}
+	}
+	return removed
 }
 
 // Delete removes id when present.

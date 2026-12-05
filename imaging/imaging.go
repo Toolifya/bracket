@@ -35,6 +35,14 @@ var ErrUnsupportedFormat = errors.New("imaging: unsupported or invalid image")
 // limit.
 var ErrImageTooLarge = errors.New("imaging: image dimensions are too large")
 
+// ErrImageDataTooLarge is returned when a non-seekable input exceeds
+// DefaultMaxImageBytes and must be buffered before decoding.
+var ErrImageDataTooLarge = errors.New("imaging: encoded image is too large")
+
+// DefaultMaxImageBytes bounds the encoded input buffered when the reader is not
+// an io.ReadSeeker (20 MiB).
+const DefaultMaxImageBytes int64 = 20 << 20
+
 // maxPixels bounds decoded image dimensions to avoid decompression bombs.
 const maxPixels = 50_000_000
 
@@ -106,7 +114,28 @@ func thumbnailImage(r io.Reader, maxWidth, maxHeight int) (image.Image, error) {
 	if r == nil {
 		return nil, ErrUnsupportedFormat
 	}
-	source, _, err := image.Decode(r)
+
+	// Validate the declared dimensions from the header before decoding. A
+	// small PNG can claim enormous dimensions, and image.Decode would allocate
+	// the full pixel buffer before a post-decode check ran.
+	seeker, err := imageSeeker(r)
+	if err != nil {
+		return nil, err
+	}
+	config, _, err := image.DecodeConfig(seeker)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrUnsupportedFormat, err)
+	}
+	if config.Width <= 0 || config.Height <= 0 {
+		return nil, ErrUnsupportedFormat
+	}
+	if int64(config.Width)*int64(config.Height) > maxPixels {
+		return nil, ErrImageTooLarge
+	}
+	if _, err := seeker.Seek(0, io.SeekStart); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrUnsupportedFormat, err)
+	}
+	source, _, err := image.Decode(seeker)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrUnsupportedFormat, err)
 	}
@@ -124,6 +153,22 @@ func thumbnailImage(r io.Reader, maxWidth, maxHeight int) (image.Image, error) {
 		return source, nil
 	}
 	return scale(source, targetWidth, targetHeight), nil
+}
+
+// imageSeeker reuses a seekable reader or buffers a bounded, non-seekable
+// input so DecodeConfig and Decode can read the same bytes twice.
+func imageSeeker(r io.Reader) (io.ReadSeeker, error) {
+	if seeker, ok := r.(io.ReadSeeker); ok {
+		return seeker, nil
+	}
+	data, err := io.ReadAll(io.LimitReader(r, DefaultMaxImageBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > DefaultMaxImageBytes {
+		return nil, ErrImageDataTooLarge
+	}
+	return bytes.NewReader(data), nil
 }
 
 // flatten composites images with transparency onto white so JPEG encoding does

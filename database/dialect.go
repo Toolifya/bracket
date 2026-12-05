@@ -9,8 +9,9 @@ import (
 type Dialect interface {
 	// Placeholder returns the placeholder for the given 1-based position.
 	Placeholder(position int) string
-	// Quote wraps an identifier. Quoted identifiers are left untouched by
-	// Rebind, so quoting also protects keywords used as column names.
+	// Quote wraps an identifier. Builders validate identifiers instead of
+	// quoting them, so Quote is available to callers that need reserved words
+	// or mixed-case names in raw SQL.
 	Quote(identifier string) string
 }
 

@@ -74,25 +74,34 @@ func (f *File) Bytes(limit int64) ([]byte, error) {
 }
 
 // DetectContentType returns the declared type, or sniffs the first 512 bytes
-// when the declared type is generic. HTML detection is disabled so uploaded
-// markup is never reported as text/html.
+// when the declared type is generic. HTML is never reported as text/html: a
+// declared text/html type and HTML content both become
+// application/octet-stream. SVG is active content, so serve uploads with
+// Content-Disposition: attachment and X-Content-Type-Options: nosniff.
 func (f *File) DetectContentType() (string, error) {
 	if f == nil || f.header == nil {
 		return "", ErrFileNotFound
-	}
-	if f.ContentType != "" && f.ContentType != "application/octet-stream" {
-		return f.ContentType, nil
 	}
 	data, err := f.Bytes(512)
 	if err != nil {
 		return "", err
 	}
+	declared := strings.ToLower(strings.TrimSpace(f.ContentType))
+	if strings.HasPrefix(declared, "text/html") {
+		return "application/octet-stream", nil
+	}
 	if len(data) == 0 {
+		if f.ContentType != "" && f.ContentType != "application/octet-stream" {
+			return f.ContentType, nil
+		}
 		return "application/octet-stream", nil
 	}
 	detected := stdhttp.DetectContentType(data)
 	if strings.HasPrefix(detected, "text/html") {
 		return "application/octet-stream", nil
+	}
+	if f.ContentType != "" && f.ContentType != "application/octet-stream" {
+		return f.ContentType, nil
 	}
 	return detected, nil
 }

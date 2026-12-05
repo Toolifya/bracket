@@ -43,11 +43,22 @@ func putJSONBuffer(buffer *bytes.Buffer) {
 	}
 }
 
-// String writes a plain-text response.
+// String writes a formatted plain-text response. format is a fmt format
+// string; pass user input as an argument (c.String(200, "%s", input)) or use
+// Text.
 func (c *Context) String(status int, format string, args ...any) error {
 	c.Writer.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	c.Writer.WriteHeader(status)
 	_, err := fmt.Fprintf(c.Writer, format, args...)
+	return err
+}
+
+// Text writes body as plain text without interpreting format verbs. Prefer it
+// when body comes from user input.
+func (c *Context) Text(status int, body string) error {
+	c.Writer.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	c.Writer.WriteHeader(status)
+	_, err := c.Writer.Write([]byte(body))
 	return err
 }
 
@@ -151,8 +162,53 @@ func sanitizeDownloadName(name string) string {
 	return name
 }
 
-// Redirect sends a redirect to url.
-func (c *Context) Redirect(status int, url string) error {
-	stdhttp.Redirect(c.Writer, c.Request, url, status)
+// Redirect sends a redirect to target. It rejects control characters and
+// javascript:, data: and vbscript: schemes, but it still accepts absolute and
+// protocol-relative URLs. Use RedirectLocal when target comes from user input.
+func (c *Context) Redirect(status int, target string) error {
+	if unsafeRedirectTarget(target) {
+		return BadRequest("redirect target is not allowed")
+	}
+	stdhttp.Redirect(c.Writer, c.Request, target, status)
 	return nil
+}
+
+// RedirectLocal sends a redirect only when target is a local path such as
+// "/login". It rejects absolute URLs, protocol-relative targets ("//host"),
+// backslash tricks and control characters. Use it for user-supplied targets.
+func (c *Context) RedirectLocal(status int, target string) error {
+	if !localRedirectTarget(target) {
+		return BadRequest("redirect target must be a local path")
+	}
+	stdhttp.Redirect(c.Writer, c.Request, target, status)
+	return nil
+}
+
+func localRedirectTarget(target string) bool {
+	if target == "" || !strings.HasPrefix(target, "/") {
+		return false
+	}
+	if strings.HasPrefix(target, "//") || strings.HasPrefix(target, "/\\") {
+		return false
+	}
+	for index := 0; index < len(target); index++ {
+		char := target[index]
+		if char < 0x20 || char == 0x7f || char == '\\' {
+			return false
+		}
+	}
+	return true
+}
+
+func unsafeRedirectTarget(target string) bool {
+	for index := 0; index < len(target); index++ {
+		char := target[index]
+		if char < 0x20 || char == 0x7f {
+			return true
+		}
+	}
+	lower := strings.ToLower(strings.TrimSpace(target))
+	return strings.HasPrefix(lower, "javascript:") ||
+		strings.HasPrefix(lower, "data:") ||
+		strings.HasPrefix(lower, "vbscript:")
 }

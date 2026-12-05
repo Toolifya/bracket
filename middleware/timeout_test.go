@@ -42,8 +42,11 @@ func TestTimeoutMapsDeadlineExceeded(t *testing.T) {
 	if recorder.Code != http.StatusGatewayTimeout {
 		t.Fatalf("status = %d, body = %q", recorder.Code, recorder.Body.String())
 	}
-	if !strings.Contains(recorder.Body.String(), "request timed out") {
+	if !strings.Contains(recorder.Body.String(), "Gateway Timeout") {
 		t.Errorf("body = %q", recorder.Body.String())
+	}
+	if strings.Contains(recorder.Body.String(), "request timed out") {
+		t.Errorf("body leaked internal detail: %q", recorder.Body.String())
 	}
 }
 

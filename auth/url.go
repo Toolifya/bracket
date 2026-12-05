@@ -48,7 +48,10 @@ func SignURL(rawURL string, secret []byte, ttl time.Duration) (string, error) {
 		return "", ErrMalformedURL
 	}
 
-	query := parsed.Query()
+	query, err := url.ParseQuery(parsed.RawQuery)
+	if err != nil {
+		return "", fmt.Errorf("%w: %v", ErrMalformedURL, err)
+	}
 	query.Del(urlSignatureParam)
 	if ttl > 0 {
 		query.Set(urlExpiryParam, strconv.FormatInt(time.Now().Add(ttl).Unix(), 10))
@@ -78,7 +81,10 @@ func VerifyURLAt(signedURL string, secret []byte, now time.Time) error {
 		return fmt.Errorf("%w: %v", ErrMalformedURL, err)
 	}
 
-	query := parsed.Query()
+	query, err := url.ParseQuery(parsed.RawQuery)
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrMalformedURL, err)
+	}
 	provided := query.Get(urlSignatureParam)
 	if provided == "" {
 		return ErrMalformedURL

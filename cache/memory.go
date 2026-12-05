@@ -9,12 +9,14 @@ import (
 type memoryEntry struct {
 	value     []byte
 	expiresAt time.Time
+	version   uint64
 }
 
 // MemoryStore is a concurrency-safe in-memory Store.
 type MemoryStore struct {
 	mu      sync.RWMutex
 	entries map[string]memoryEntry
+	version uint64
 	now     func() time.Time
 }
 
@@ -46,7 +48,12 @@ func (s *MemoryStore) Get(ctx context.Context, key string) ([]byte, bool, error)
 	}
 	if !entry.expiresAt.IsZero() && !entry.expiresAt.After(s.clock()) {
 		s.mu.Lock()
-		delete(s.entries, key)
+		// Only delete the exact entry we observed. Another goroutine may have
+		// stored a fresh value with the same key while the lock was released.
+		current, exists := s.entries[key]
+		if exists && current.version == entry.version && !current.expiresAt.IsZero() && !current.expiresAt.After(s.clock()) {
+			delete(s.entries, key)
+		}
 		s.mu.Unlock()
 		return nil, false, nil
 	}
@@ -74,7 +81,8 @@ func (s *MemoryStore) Set(ctx context.Context, key string, value []byte, ttl tim
 	if s.entries == nil {
 		s.entries = make(map[string]memoryEntry)
 	}
-	s.entries[key] = memoryEntry{value: clone, expiresAt: expiry(s.clock(), ttl)}
+	s.version++
+	s.entries[key] = memoryEntry{value: clone, expiresAt: expiry(s.clock(), ttl), version: s.version}
 	return nil
 }
 
@@ -94,6 +102,27 @@ func (s *MemoryStore) Delete(ctx context.Context, key string) (bool, error) {
 	_, ok := s.entries[key]
 	delete(s.entries, key)
 	return ok, nil
+}
+
+// Purge removes expired entries and returns the number deleted.
+func (s *MemoryStore) Purge(ctx context.Context) (int, error) {
+	if s == nil {
+		return 0, ErrNilStore
+	}
+	if err := contextError(ctx); err != nil {
+		return 0, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	removed := 0
+	now := s.clock()
+	for key, entry := range s.entries {
+		if !entry.expiresAt.IsZero() && !entry.expiresAt.After(now) {
+			delete(s.entries, key)
+			removed++
+		}
+	}
+	return removed, nil
 }
 
 // Clear removes every entry.
