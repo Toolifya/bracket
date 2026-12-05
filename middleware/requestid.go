@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"strings"
+	"sync"
 
 	"github.com/Toolifya/bracket/http"
 )
@@ -62,12 +63,35 @@ func RequestIDFrom(c *http.Context) string {
 	return id
 }
 
+const requestIDBatch = 256
+
+type requestIDBuffer struct {
+	data []byte
+	pos  int
+}
+
+var requestIDPool = sync.Pool{
+	New: func() any {
+		size := requestIDBytes * requestIDBatch
+		// pos == size forces the first caller to fill the buffer.
+		return &requestIDBuffer{data: make([]byte, size), pos: size}
+	},
+}
+
 func newRequestID() (string, error) {
-	buffer := make([]byte, requestIDBytes)
-	if _, err := rand.Read(buffer); err != nil {
-		return "", err
+	buffer := requestIDPool.Get().(*requestIDBuffer)
+	if buffer.pos+requestIDBytes > len(buffer.data) {
+		if _, err := rand.Read(buffer.data); err != nil {
+			requestIDPool.Put(buffer)
+			return "", err
+		}
+		buffer.pos = 0
 	}
-	return base64.RawURLEncoding.EncodeToString(buffer), nil
+	raw := buffer.data[buffer.pos : buffer.pos+requestIDBytes]
+	buffer.pos += requestIDBytes
+	id := base64.RawURLEncoding.EncodeToString(raw)
+	requestIDPool.Put(buffer)
+	return id, nil
 }
 
 func validRequestID(id string) bool {

@@ -8,6 +8,13 @@ import "strings"
 func Rebind(query string, dialect Dialect) string {
 	dialect = normalizeDialect(dialect)
 
+	// Question and Backtick already use ? placeholders, so the common SQLite
+	// and MySQL paths can return the query without scanning it.
+	switch dialect.(type) {
+	case Question, *Question, Backtick, *Backtick:
+		return query
+	}
+
 	var builder strings.Builder
 	builder.Grow(len(query) + 8)
 

@@ -1,25 +1,46 @@
 package http
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
 	stdhttp "net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
 
+var jsonBufferPool = sync.Pool{New: func() any { return new(bytes.Buffer) }}
+
+const maxPooledJSONBuffer = 64 << 10
+
 // JSON marshals v and writes it with the given status code.
 func (c *Context) JSON(status int, v any) error {
-	body, err := json.Marshal(v)
-	if err != nil {
+	buffer := jsonBufferPool.Get().(*bytes.Buffer)
+	buffer.Reset()
+	if err := json.NewEncoder(buffer).Encode(v); err != nil {
+		putJSONBuffer(buffer)
 		return err
+	}
+	body := buffer.Bytes()
+	if len(body) > 0 && body[len(body)-1] == '\n' {
+		body = body[:len(body)-1]
 	}
 	c.Writer.Header().Set("Content-Type", "application/json; charset=utf-8")
 	c.Writer.WriteHeader(status)
-	_, err = c.Writer.Write(body)
+	_, err := c.Writer.Write(body)
+	putJSONBuffer(buffer)
 	return err
+}
+
+// putJSONBuffer returns ordinary responses to the pool but lets a single large
+// response be collected instead of pinning its backing array for the process.
+func putJSONBuffer(buffer *bytes.Buffer) {
+	if buffer.Cap() <= maxPooledJSONBuffer {
+		jsonBufferPool.Put(buffer)
+	}
 }
 
 // String writes a plain-text response.

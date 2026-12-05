@@ -11,7 +11,9 @@ func TestRebind(t *testing.T) {
 	}{
 		{"question passes through", "SELECT * FROM users WHERE id = ?", Question{}, "SELECT * FROM users WHERE id = ?"},
 		{"nil dialect defaults to question", "SELECT ?", nil, "SELECT ?"},
+		{"backtick passes through", "SELECT \x60why?\x60, ?", Backtick{}, "SELECT \x60why?\x60, ?"},
 		{"dollar positions", "SELECT * FROM users WHERE id = ? AND name = ?", Dollar{}, "SELECT * FROM users WHERE id = $1 AND name = $2"},
+		{"bracket positions", "SELECT * FROM users WHERE id = ? AND name = ?", Bracket{}, "SELECT * FROM users WHERE id = @p1 AND name = @p2"},
 		{"single quoted question", "SELECT 'why?', ?", Dollar{}, "SELECT 'why?', $1"},
 		{"double quoted question", "SELECT \x22why?\x22, ?", Dollar{}, "SELECT \x22why?\x22, $1"},
 		{"backtick quoted question", "SELECT \x60why?\x60, ?", Dollar{}, "SELECT \x60why?\x60, $1"},

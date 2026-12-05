@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	stdhttp "net/http"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -15,6 +17,11 @@ type Kernel struct {
 	errorHandler    ErrorHandler
 	logger          *slog.Logger
 	shutdownTimeout time.Duration
+
+	// handler caches Chain(dispatch, middleware...) so the closures are built
+	// once instead of on every request. Use invalidates the cache.
+	handler atomic.Pointer[HandlerFunc]
+	chainMu sync.Mutex
 }
 
 // NewKernel creates a kernel around router.
@@ -37,7 +44,10 @@ func (k *Kernel) Router() *Router {
 
 // Use appends global middleware. The first one added is the outermost.
 func (k *Kernel) Use(middleware ...Middleware) *Kernel {
+	k.chainMu.Lock()
 	k.middleware = append(k.middleware, middleware...)
+	k.handler.Store(nil)
+	k.chainMu.Unlock()
 	return k
 }
 
@@ -65,10 +75,26 @@ func (k *Kernel) ServeHTTP(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	defer k.finish(ctx)
 	defer k.recoverPanic(ctx)
 
-	handler := Chain(k.dispatch, k.middleware...)
+	handler := k.chain()
 	if err := handler(ctx); err != nil {
 		k.handleError(ctx, err)
 	}
+}
+
+// chain returns the cached middleware chain, building it on first use and after
+// Use invalidates it.
+func (k *Kernel) chain() HandlerFunc {
+	if cached := k.handler.Load(); cached != nil {
+		return *cached
+	}
+	k.chainMu.Lock()
+	defer k.chainMu.Unlock()
+	if cached := k.handler.Load(); cached != nil {
+		return *cached
+	}
+	built := Chain(k.dispatch, k.middleware...)
+	k.handler.Store(&built)
+	return built
 }
 
 // finish runs registered context finalizers in reverse order. It runs after

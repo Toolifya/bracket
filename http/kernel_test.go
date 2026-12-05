@@ -166,3 +166,27 @@ func TestKernelContextLocals(t *testing.T) {
 		t.Fatalf("body = %q", recorder.Body.String())
 	}
 }
+
+func TestKernelUseInvalidatesCachedChain(t *testing.T) {
+	kernel := newTestKernel()
+	kernel.Router().Get("/health", func(*Context) error { return nil })
+
+	if recorder := perform(kernel, MethodGet, "/health", ""); recorder.Code != StatusOK {
+		t.Fatalf("first status = %d", recorder.Code)
+	}
+
+	ran := false
+	kernel.Use(func(next HandlerFunc) HandlerFunc {
+		return func(c *Context) error {
+			ran = true
+			return next(c)
+		}
+	})
+
+	if recorder := perform(kernel, MethodGet, "/health", ""); recorder.Code != StatusOK {
+		t.Fatalf("second status = %d", recorder.Code)
+	}
+	if !ran {
+		t.Fatal("middleware added after the first request did not run")
+	}
+}

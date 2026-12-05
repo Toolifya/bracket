@@ -7,6 +7,10 @@ type Context struct {
 	Request *stdhttp.Request
 	Writer  *ResponseWriter
 
+	// writer is the storage for Writer. Keeping it in the same allocation
+	// avoids a second allocation for every request.
+	writer ResponseWriter
+
 	route      *Route
 	values     []string
 	locals     map[string]any
@@ -15,10 +19,10 @@ type Context struct {
 
 // NewContext creates a request context around a standard response writer.
 func NewContext(w stdhttp.ResponseWriter, r *stdhttp.Request) *Context {
-	return &Context{
-		Request: r,
-		Writer:  NewResponseWriter(w),
-	}
+	ctx := &Context{Request: r}
+	ctx.writer = ResponseWriter{ResponseWriter: w}
+	ctx.Writer = &ctx.writer
+	return ctx
 }
 
 // OnFinish registers fn to run after the response is complete, including after

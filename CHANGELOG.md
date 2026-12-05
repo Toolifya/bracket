@@ -2,6 +2,16 @@
 
 Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralandırılır.
 
+## [Yayınlanmadı]
+
+### Performans
+
+- `Kernel` middleware zincirini ilk istekte bir kez kurup önbelleğe alır; istek başına closure allocation'ı kaldırıldı (5 middleware için 6 alloc → 0).
+- `database.Rebind`, `Question`/`Backtick` dialect'lerinde sorguyu taramadan döndürür (SQLite/MySQL sorgularında ~780 ns → ~9 ns).
+- `RequestID` kimlikleri toplu `crypto/rand` tamponundan üretilir (~250 ns → ~170 ns).
+- `Context` ve `ResponseWriter` tek allocation'da tutulur (istek başına 2 → 1).
+- `Context.JSON` havuzlanmış buffer + encoder kullanır (5 → 4 allocation).
+
 ## [1.4.0] - 2026-12-05
 
 ### Eklenen
