@@ -703,6 +703,12 @@ return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
 
 ## 7. Yol Haritası
 
+### v1.2.0 — Container komutları ve akışlı yükleme (tamamlandı)
+
+- `//bracket:command NAME -> @Controller.Method` ile container tabanlı console komutları; pakette container komutu varsa `CommandsWith(container)` üretilir.
+- `http.Context.FormFileStream` ile multipart yüklemeler forma çözümlenmeden bir `io.Writer`'a akıtılır.
+- `http.ErrNilWriter` sentinel hatası.
+
 ### v1.1.1 — Sürüm sabiti düzeltmesi (tamamlandı)
 
 - `bracket.Version` ve dokümantasyon sürüm etiketleri yayınlanan sürümle eşitlendi.

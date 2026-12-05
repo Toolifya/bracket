@@ -6,11 +6,17 @@ Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://sem
 
 ### Eklenen
 
+- `http.Context.FormFilesStream`: aynı alandaki her dosyayı `create(FileStream)` ile seçilen bir `io.Writer`'a akıtır ve `[]FileStream` döner. `FormFiles` gibi eksik alan veya multipart olmayan istekte boş liste döner; `maxBytes` her dosyaya ayrı uygulanır, `io.Closer` yazıcılar işlem sonunda kapatılır ve hata durumunda o ana kadar akıtılan dosyalar döner.
+- `//bracket:schedule NAME CRON -> @Controller.Method` ve `//bracket:policy NAME -> @Controller.Method` container biçimleri. Container içeren paketlerde `SchedulesWith(container)` ve `PoliciesWith(container)` / `CheckPolicyWith(ctx, container, user, name)` üretilir; tümü düz olan paketlerde mevcut `Schedules`, `Policies` ve `CheckPolicy` korunur.
+
+## [1.2.0] - 2026-12-05
+
+### Eklenen
+
 - `//bracket:command NAME -> @Controller.Method` biçiminde container komutları. Metot, `//bracket:provide` veya `//bracket:inject` ile kayıtlı bir tip üzerinden çözülür.
 - Pakette en az bir container komutu varsa `CommandsWith(container *Container) []console.Command` üretilir; düz komutlar için mevcut `Commands` değişkeni korunur.
 - `http.Context.FormFileStream`: multipart dosya yüklemelerini forma çözümlemeden doğrudan bir `io.Writer`'a akıtır; gövde tamamen bellekte önbelleğe alınmaz. `FileStream` alanları `Field`, `Filename`, `ContentType` ve `Size`'dır. `maxBytes` aşımı `ErrBodyTooLarge` (413), eksik alan `ErrFileNotFound` (400), desteklenmeyen içerik türü `415` ile eşlenir. Aynı istekte `FormFile`/`FormFiles` ile karıştırılmamalıdır.
 - `http.ErrNilWriter` sentinel hatası.
-- `//bracket:schedule NAME CRON -> @Controller.Method` ve `//bracket:policy NAME -> @Controller.Method` container biçimleri. Container içeren paketlerde `SchedulesWith(container)` ve `PoliciesWith(container)` / `CheckPolicyWith(ctx, container, user, name)` üretilir; tümü düz olan paketlerde mevcut `Schedules`, `Policies` ve `CheckPolicy` korunur.
 
 ## [1.1.1] - 2026-12-05
 

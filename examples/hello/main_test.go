@@ -36,11 +36,16 @@ func serve(method, target, body string, headers map[string]string) *httptest.Res
 }
 
 func TestExampleCommands(t *testing.T) {
-	if len(Commands) != 2 {
-		t.Fatalf("commands = %d, want 2", len(Commands))
+	container, err := NewContainer()
+	if err != nil {
+		t.Fatalf("NewContainer: %v", err)
 	}
-	if Commands[0].Name() != "greet" || Commands[1].Name() != "version" {
-		t.Fatalf("commands = %s, %s", Commands[0].Name(), Commands[1].Name())
+	commands := CommandsWith(container)
+	if len(commands) != 3 {
+		t.Fatalf("commands = %d, want 3", len(commands))
+	}
+	if commands[0].Name() != "env" || commands[1].Name() != "greet" || commands[2].Name() != "version" {
+		t.Fatalf("commands = %s, %s, %s", commands[0].Name(), commands[1].Name(), commands[2].Name())
 	}
 }
 
@@ -60,7 +65,11 @@ func TestExampleSchedules(t *testing.T) {
 }
 
 func TestExampleConsoleRegistry(t *testing.T) {
-	command, ok := console.Lookup(Commands, "greet")
+	container, err := NewContainer()
+	if err != nil {
+		t.Fatalf("NewContainer: %v", err)
+	}
+	command, ok := console.Lookup(CommandsWith(container), "greet")
 	if !ok || command.Name() != "greet" {
 		t.Fatalf("greet command = %#v", command)
 	}

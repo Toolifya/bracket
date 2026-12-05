@@ -34,3 +34,16 @@ func VersionCommand(ctx context.Context, args []string) error {
 	fmt.Printf("bracket %s\n", bracket.Version)
 	return nil
 }
+
+// Env prints the configured environment. It is a container command, so
+// bracket generate resolves it through the injected App type and emits
+// CommandsWith(container) instead of Commands.
+//
+//bracket:command env -> @App.Env
+func (a *App) Env(ctx context.Context, args []string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	fmt.Printf("environment: %s\n", a.Config.Env)
+	return nil
+}

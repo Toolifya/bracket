@@ -4,9 +4,13 @@ package main
 
 import "github.com/Toolifya/bracket/console"
 
-// Commands lists every command declared with //bracket:command,
-// ordered by name.
-var Commands = []console.Command{
-	console.New("greet", GreetCommand),
-	console.New("version", VersionCommand),
+// CommandsWith builds every command declared with //bracket:command,
+// ordered by name. @Controller.Method commands are resolved through
+// container.
+func CommandsWith(container *Container) []console.Command {
+	return []console.Command{
+		console.New("env", container.App.Env),
+		console.New("greet", GreetCommand),
+		console.New("version", VersionCommand),
+	}
 }

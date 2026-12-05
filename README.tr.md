@@ -11,7 +11,7 @@
 
 Go için **derleme zamanı odaklı**, **sıfır bağımlılıklı** web framework'ü. Yalnızca Go standart kütüphanesini kullanır.
 
-> Sürüm notları: [CHANGELOG.md](CHANGELOG.md). Durum: `v1.1.1` — kararlı API. HTTP çekirdeği, derleme zamanı route/URL/container/config/doğrulama/form/migration/komut/görev/politika/görünüm/event üretimi, auth/session, `database/sql` builder'ları, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, görsel işleme, metrik/tracing ve CLI çalışıyor. Sürümleme politikası için [Sürümleme ve API kararlılığı](#sürümleme-ve-api-kararlılığı) bölümüne bakın.
+> Sürüm notları: [CHANGELOG.md](CHANGELOG.md). Durum: `v1.2.0` — kararlı API. HTTP çekirdeği, derleme zamanı route/URL/container/config/doğrulama/form/migration/komut/görev/politika/görünüm/event üretimi, auth/session, `database/sql` builder'ları, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, görsel işleme, metrik/tracing ve CLI çalışıyor. Sürümleme politikası için [Sürümleme ve API kararlılığı](#sürümleme-ve-api-kararlılığı) bölümüne bakın.
 
 ## İlkeler
 
@@ -714,6 +714,7 @@ func UploadStream(c *http.Context) error {
 - Multipart gövde de aynı 10 MiB sınırına tabidir; aşım `413`, eksik dosya `400` (`ErrFileNotFound`), bozuk multipart `400`, desteklenmeyen içerik türü `415` olur.
 - `FormFile`/`FormFiles`, multipart olmayan isteklerde hata yerine dosya yokmuş gibi davranır. `MultipartForm` ve `ParseMultipartForm` ayrıştırılmış formu istek üzerinde önbelleğe alır.
 - `FormFileStream(field, maxBytes, dst)`, gövdeyi forma çözümlemeden `dst` yazıcısına akıtır ve `FileStream` (`Field`, `Filename`, `ContentType`, `Size`) döner. `maxBytes` aşımı `ErrBodyTooLarge` (413), eksik alan `ErrFileNotFound` (400), desteklenmeyen içerik türü `415` olur. Aynı istekte `FormFile`/`FormFiles` ile karıştırılmamalıdır.
+- `FormFilesStream(field, maxBytes, create)`, aynı alandaki her dosyayı `create(FileStream)` ile seçilen bir `io.Writer`'a akıtır ve `[]FileStream` döner. Alan yoksa veya istek multipart değilse boş liste döner; `maxBytes` her dosyaya ayrı uygulanır. Yazıcı `io.Closer` ise işlem sonunda kapatılır; hata durumunda o ana kadar akıtılan dosyalar döner.
 - Dosya türü, boyutu ve içeriği uygulama tarafından ayrıca doğrulanmalıdır. `Save` yalnızca yol kaçışını engeller; kötü amaçlı dosya içeriğini temizlemez.
 
 ## Veritabanı ve Migration
@@ -1499,6 +1500,8 @@ Uçtan uca yük testi için `benchmarks/loadtest` (bombardier) kullanılabilir. 
 
 - `v1.0.0` — ✅ ilk kamuya açık sürüm: HTTP çekirdeği, derleme zamanı üretim, auth/session, DB/migration, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, görsel işleme, metrik/tracing, CLI ve güvenilir proxy destekli `ClientIP`.
 - `v1.1.0` — ✅ container tabanlı `@Controller.Method` handler'ları, `HTMLErrorHandler`, CSRF `Except`, etkileşimli `bracket new` şablonları ve çok dilli dokümantasyon.
+- `v1.1.1` — ✅ `bracket.Version` sabiti ve dokümantasyon sürüm etiketleri yayınlanan sürümle eşitlendi.
+- `v1.2.0` — ✅ container tabanlı console komutları (`CommandsWith`), `FormFileStream` ile akışlı yükleme ve `ErrNilWriter`.
 - Sonraki sürümler — geriye uyumlu özellikler ve düzeltmeler; kırıcı değişiklikler yalnızca major sürümde.
 
 İlk kamu sürümü öncesi iç kilometre taşları [DESIGN.md](DESIGN.md) ve [docs/internal-changelog.md](docs/internal-changelog.md) içinde korunur. Her modül eklenmeden önce `DESIGN.md` içinde sözleşmesi tanımlanır.

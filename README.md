@@ -11,7 +11,7 @@
 
 Bracket is a **zero-dependency, compile-time-oriented Go web framework**. It uses only the Go standard library and turns route, DI, config, validation, form, migration, command, scheduler, policy, view and event declarations into plain Go code.
 
-> Status: `v1.1.1` — stable API line. The v1 API contract is frozen; incompatible changes require a new major version.
+> Status: `v1.2.0` — stable API line. The v1 API contract is frozen; incompatible changes require a new major version.
 
 ## Why Bracket
 
@@ -53,7 +53,7 @@ Bracket is a **zero-dependency, compile-time-oriented Go web framework**. It use
 ### Binding and validation
 
 - `BindJSON`, `BindForm`, `BindQuery`.
-- URL-encoded and multipart forms; `FormFile` / `FormFiles` uploads, plus `FormFileStream` to stream large uploads straight to an `io.Writer` without buffering the form.
+- URL-encoded and multipart forms; `FormFile` / `FormFiles` uploads, plus `FormFileStream` / `FormFilesStream` to stream uploads straight to an `io.Writer` without buffering the form.
 - Generated rules: `required`, `min/max`, `email`, `url`, `uuid`, `gt/lt`, `eqfield/nefield`, nested structs, slices, maps and pointers.
 - Validation error keys use `json`, then `form`, then the Go field name. Non-required fields skip other rules when zero/empty; add `required` when `min`/`max` must apply at the zero value.
 - Typed errors mapped to `400`, `413`, `415` and `422`.
