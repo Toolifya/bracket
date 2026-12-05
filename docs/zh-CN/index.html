@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bracket — 面向编译期的 Go Web 框架</title>
+  <meta name="description" content="Bracket 是一个零依赖、面向编译期的 Go Web 框架，仅使用标准库。" />
+  <meta name="theme-color" content="#080c17" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080c17'/%3E%3Ctext x='32' y='45' font-size='42' text-anchor='middle' fill='%2338bdf8' font-family='monospace'%3E%7B%7D%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+  <script src="../assets/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Bracket documentation">
+      <span class="brand-mark">{</span>
+      <span class="brand-name">bracket</span>
+      <span class="brand-mark">}</span>
+      <span class="version-badge">v1.0.0</span>
+    </a>
+    <div class="topbar-actions">
+      <label class="lang-select">
+        <select id="langSelect" aria-label="Language">
+          <option value="../index.html">Türkçe</option>
+          <option value="../en/index.html">English</option>
+          <option value="../de/index.html">Deutsch</option>
+          <option value="../es/index.html">Español</option>
+          <option value="../fr/index.html">Français</option>
+          <option value="../ja/index.html">日本語</option>
+          <option value="index.html" selected>简体中文</option>
+        </select>
+      </label>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle theme" title="Theme">☀</button>
+    </div>
+  </header>
+
+  <div class="layout standalone">
+    <main class="content">
+      <section id="intro" class="hero">
+        <span class="hero-kicker">Go · 编译期 · 零依赖</span>
+        <h1>面向 Go 的<span class="grad">编译期</span> Web 框架</h1>
+        <p class="hero-lead">Bracket 将路由、依赖注入、配置、验证、表单、迁移、命令、调度、策略、视图和事件转换为普通 Go 代码。没有运行时反射、服务定位器或第三方依赖。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#quick-start">快速开始 →</a>
+          <a class="btn btn-ghost" href="https://github.com/Toolifya/bracket">GitHub</a>
+        </div>
+        <div class="pill-row">
+          <span class="pill">stdlib only</span>
+          <span class="pill">no reflection</span>
+          <span class="pill">Go 1.24+</span>
+          <span class="pill">v1.0.0</span>
+        </div>
+      </section>
+
+      <section id="quick-start">
+        <h2>快速开始</h2>
+        <div class="code"><pre><code class="language-bash">go install github.com/Toolifya/bracket/cmd/bracket@latest
+bracket new
+cd my-app
+go generate ./...
+go run .</code></pre></div>
+        <p><code>bracket new</code> 是交互式的：询问项目名称、模块路径和模板（<code>minimal</code>、<code>api</code> 或 <code>web</code>）。</p>
+      </section>
+
+      <section id="features">
+        <h2>特性</h2>
+        <ul>
+          <li>HTTP 核心：路由器、路由组、中间件、Cookie、静态文件、Range、SSE 和 WebSocket。</li>
+          <li>编译期生成：路由、URL 辅助函数、DI 容器、验证、表单绑定、迁移、命令、计划任务、策略、视图和事件。</li>
+          <li>通过 <code>@Controller.Method</code> 和 <code>RegisterRoutesWith</code> 由容器解析处理器。</li>
+          <li>认证/会话、SQL 构建器与迁移、缓存、存储、队列、邮件、调度器和事件。</li>
+          <li>Problem Details（RFC 9457）、HTML 错误页、可信代理 <code>ClientIP</code>、CSRF 路径豁免和签名 URL。</li>
+          <li>Prometheus 兼容指标、W3C 追踪和 <code>slog</code>。</li>
+        </ul>
+      </section>
+
+      <section id="docs">
+        <h2>文档</h2>
+        <ul>
+          <li><a href="../../README.md">English README</a></li>
+          <li><a href="../../README.tr.md">Türkçe README</a></li>
+          <li><a href="../howto.md">操作指南</a></li>
+          <li><a href="../../DESIGN.md">DESIGN.md</a></li>
+          <li><a href="../index.html">Türkçe dokümantasyon</a></li>
+          <li><a href="https://github.com/Toolifya/bracket">GitHub</a></li>
+        </ul>
+      </section>
+
+      <footer class="site-footer">
+        <a class="brand" href="index.html">
+          <span class="brand-mark">{</span>
+          <span class="brand-name">bracket</span>
+          <span class="brand-mark">}</span>
+        </a>
+        <span>v1.0.0 · 仅 Go 标准库 · 面向编译期</span>
+        <span class="footer-links">
+          <a href="https://github.com/Toolifya/bracket">GitHub</a> ·
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/CONTRIBUTING.md">Contributing</a> ·
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/LICENSE">MIT License</a>
+        </span>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

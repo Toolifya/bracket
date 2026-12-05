@@ -21,22 +21,28 @@ class LinkParser(HTMLParser):
 
 def main() -> None:
     root = Path(__file__).resolve().parent.parent
-    parser = LinkParser()
-    parser.feed((root / "docs/index.html").read_text(encoding="utf-8"))
+    pages = [root / "docs/index.html"]
+    pages.extend(sorted((root / "docs").glob("*/index.html")))
 
-    ids = set(parser.ids)
-    if len(ids) != len(parser.ids):
-        raise SystemExit("docs: duplicate id found")
+    for page in pages:
+        parser = LinkParser()
+        parser.feed(page.read_text(encoding="utf-8"))
 
-    missing = [
-        href
-        for href in parser.hrefs
-        if href.startswith("#") and len(href) > 1 and href[1:] not in ids
-    ]
-    if missing:
-        raise SystemExit(f"docs: missing anchors: {', '.join(missing)}")
+        ids = set(parser.ids)
+        if len(ids) != len(parser.ids):
+            raise SystemExit(f"docs: duplicate id in {page.relative_to(root)}")
 
-    print(f"docs ok: {len(ids)} anchors")
+        missing = [
+            href
+            for href in parser.hrefs
+            if href.startswith("#") and len(href) > 1 and href[1:] not in ids
+        ]
+        if missing:
+            raise SystemExit(
+                f"docs: missing anchors in {page.relative_to(root)}: {', '.join(missing)}"
+            )
+
+        print(f"docs ok: {page.relative_to(root)} ({len(ids)} anchors)")
 
 
 if __name__ == "__main__":

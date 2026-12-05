@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bracket — framework web Go en tiempo de compilación</title>
+  <meta name="description" content="Bracket es un framework web para Go sin dependencias y orientado al tiempo de compilación, construido solo con la biblioteca estándar." />
+  <meta name="theme-color" content="#080c17" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080c17'/%3E%3Ctext x='32' y='45' font-size='42' text-anchor='middle' fill='%2338bdf8' font-family='monospace'%3E%7B%7D%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+  <script src="../assets/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Bracket documentation">
+      <span class="brand-mark">{</span>
+      <span class="brand-name">bracket</span>
+      <span class="brand-mark">}</span>
+      <span class="version-badge">v1.0.0</span>
+    </a>
+    <div class="topbar-actions">
+      <label class="lang-select">
+        <select id="langSelect" aria-label="Language">
+          <option value="../index.html">Türkçe</option>
+          <option value="../en/index.html">English</option>
+          <option value="../de/index.html">Deutsch</option>
+          <option value="index.html" selected>Español</option>
+          <option value="../fr/index.html">Français</option>
+          <option value="../ja/index.html">日本語</option>
+          <option value="../zh-CN/index.html">简体中文</option>
+        </select>
+      </label>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle theme" title="Theme">☀</button>
+    </div>
+  </header>
+
+  <div class="layout standalone">
+    <main class="content">
+      <section id="intro" class="hero">
+        <span class="hero-kicker">Go · Tiempo de compilación · Sin dependencias</span>
+        <h1>Un framework web <span class="grad">en tiempo de compilación</span> para Go</h1>
+        <p class="hero-lead">Bracket convierte rutas, DI, configuración, validación, formularios, migraciones, comandos, scheduler, políticas, vistas y eventos en código Go normal. Sin reflexión en runtime, sin service locator y sin dependencias externas.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#quick-start">Inicio rápido →</a>
+          <a class="btn btn-ghost" href="https://github.com/Toolifya/bracket">GitHub</a>
+        </div>
+        <div class="pill-row">
+          <span class="pill">stdlib only</span>
+          <span class="pill">no reflection</span>
+          <span class="pill">Go 1.24+</span>
+          <span class="pill">v1.0.0</span>
+        </div>
+      </section>
+
+      <section id="quick-start">
+        <h2>Inicio rápido</h2>
+        <div class="code"><pre><code class="language-bash">go install github.com/Toolifya/bracket/cmd/bracket@latest
+bracket new
+cd my-app
+go generate ./...
+go run .</code></pre></div>
+        <p><code>bracket new</code> es interactivo: pregunta nombre del proyecto, módulo y plantilla (<code>minimal</code>, <code>api</code> o <code>web</code>).</p>
+      </section>
+
+      <section id="features">
+        <h2>Características</h2>
+        <ul>
+          <li>Núcleo HTTP: router, grupos, middleware, cookies, archivos estáticos, Range, SSE y WebSocket.</li>
+          <li>Generación en compilación: rutas, helpers de URL, contenedor DI, validación, form binding, migraciones, comandos, tareas, políticas, vistas y eventos.</li>
+          <li>Handlers resueltos por contenedor con <code>@Controller.Method</code> y <code>RegisterRoutesWith</code>.</li>
+          <li>Auth/sesión, SQL builders y migraciones, cache, storage, queue, mail, scheduler y events.</li>
+          <li>Problem Details (RFC 9457), página de error HTML, <code>ClientIP</code> con proxies de confianza, exenciones CSRF y URLs firmadas.</li>
+          <li>Métricas compatibles con Prometheus, tracing W3C y <code>slog</code>.</li>
+        </ul>
+      </section>
+
+      <section id="docs">
+        <h2>Documentación</h2>
+        <ul>
+          <li><a href="../../README.md">English README</a></li>
+          <li><a href="../../README.tr.md">Türkçe README</a></li>
+          <li><a href="../howto.md">Guía práctica</a></li>
+          <li><a href="../../DESIGN.md">DESIGN.md</a></li>
+          <li><a href="../index.html">Türkçe dokümantasyon</a></li>
+          <li><a href="https://github.com/Toolifya/bracket">GitHub</a></li>
+        </ul>
+      </section>
+
+      <footer class="site-footer">
+        <a class="brand" href="index.html">
+          <span class="brand-mark">{</span>
+          <span class="brand-name">bracket</span>
+          <span class="brand-mark">}</span>
+        </a>
+        <span>v1.0.0 · solo biblioteca estándar de Go · tiempo de compilación</span>
+        <span class="footer-links">
+          <a href="https://github.com/Toolifya/bracket">GitHub</a> ·
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/CONTRIBUTING.md">Contributing</a> ·
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/LICENSE">MIT License</a>
+        </span>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

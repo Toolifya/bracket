@@ -277,7 +277,7 @@ make check
 
 - [Turkish README](README.tr.md) — detailed Turkish documentation.
 - [DESIGN.md](DESIGN.md) — architecture and internal milestones.
-- [docs/index.html](docs/index.html) — static documentation site.
+- [docs/index.html](docs/index.html) — static documentation site (Turkish, English, German, Spanish, French, Japanese and Chinese).
 - [docs/howto.md](docs/howto.md) — focused how-to patterns (DI handlers, errors, CSRF, validation).
 - [CHANGELOG.md](CHANGELOG.md) — public release notes.
 - [docs/internal-changelog.md](docs/internal-changelog.md) — pre-v1 internal history.

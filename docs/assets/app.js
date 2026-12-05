@@ -45,6 +45,15 @@
     });
   }
 
+  /* ---------------- language selector ---------------- */
+
+  var langSelect = document.getElementById("langSelect");
+  if (langSelect) {
+    langSelect.addEventListener("change", function () {
+      if (langSelect.value) window.location.href = langSelect.value;
+    });
+  }
+
   /* ---------------- mobile navigation ---------------- */
 
   var menuBtn = document.getElementById("menuBtn");

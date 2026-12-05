@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bracket — compile-time Go web framework</title>
+  <meta name="description" content="Bracket is a zero-dependency, compile-time-oriented Go web framework built only on the standard library." />
+  <meta name="theme-color" content="#080c17" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080c17'/%3E%3Ctext x='32' y='45' font-size='42' text-anchor='middle' fill='%2338bdf8' font-family='monospace'%3E%7B%7D%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+  <script src="../assets/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Bracket documentation home">
+      <span class="brand-mark">{</span>
+      <span class="brand-name">bracket</span>
+      <span class="brand-mark">}</span>
+      <span class="version-badge">v1.0.0</span>
+    </a>
+    <div class="topbar-actions">
+      <label class="lang-select">
+        <select id="langSelect" aria-label="Language">
+          <option value="../index.html">Türkçe</option>
+          <option value="index.html" selected>English</option>
+          <option value="../de/index.html">Deutsch</option>
+          <option value="../es/index.html">Español</option>
+          <option value="../fr/index.html">Français</option>
+          <option value="../ja/index.html">日本語</option>
+          <option value="../zh-CN/index.html">简体中文</option>
+        </select>
+      </label>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle theme" title="Theme">☀</button>
+    </div>
+  </header>
+
+  <div class="layout standalone">
+    <main class="content">
+      <section id="intro" class="hero">
+        <span class="hero-kicker">Go · Compile-time · Zero dependencies</span>
+        <h1>A <span class="grad">compile-time</span> web framework for Go</h1>
+        <p class="hero-lead">
+          Bracket turns route, DI, config, validation, form, migration, command, schedule, policy,
+          view and event declarations into plain Go code. No runtime reflection, no service locator,
+          no third-party dependencies.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#quick-start">Quick start →</a>
+          <a class="btn btn-ghost" href="https://github.com/Toolifya/bracket">GitHub</a>
+        </div>
+        <div class="pill-row">
+          <span class="pill">stdlib only</span>
+          <span class="pill">no reflection</span>
+          <span class="pill">Go 1.24+</span>
+          <span class="pill">v1.0.0</span>
+        </div>
+      </section>
+
+      <section id="quick-start">
+        <h2>Quick start</h2>
+        <div class="code"><pre><code class="language-bash">go install github.com/Toolifya/bracket/cmd/bracket@latest
+bracket new
+cd my-app
+go generate ./...
+go run .</code></pre></div>
+        <p><code>bracket new</code> is interactive: it asks for a project name, module path and template (<code>minimal</code>, <code>api</code> or <code>web</code>).</p>
+        <div class="code"><pre><code class="language-go">package main
+
+import (
+	"context"
+	"log"
+
+	"github.com/Toolifya/bracket/http"
+)
+
+func main() {
+	router := http.NewRouter()
+	router.Get("/health", func(c *http.Context) error {
+		return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
+	})
+	log.Fatal(http.NewKernel(router).Run(context.Background(), ":8080"))
+}</code></pre></div>
+      </section>
+
+      <section id="routes">
+        <h2>Routes</h2>
+        <div class="code"><pre><code class="language-go">//bracket:route GET /users/{id} -> users.Show name=user.show
+//bracket:route POST /users -> users.Create requireJSON
+//bracket:route GET /todos -> @TodoController.Index</code></pre></div>
+        <ul>
+          <li>Static, <code>{id}</code> and <code>{path...}</code> patterns; groups and route-level middleware.</li>
+          <li><code>name=</code> generates typed URL helpers in <code>urls_gen.go</code>.</li>
+          <li><code>@Controller.Method</code> resolves the handler from the generated container.</li>
+          <li>If a package uses <code>@</code> handlers, <code>RegisterRoutesWith(router, container)</code> is generated. <code>RegisterRoutes(router)</code> remains compatible and builds a container itself.</li>
+        </ul>
+        <div class="code"><pre><code class="language-go">link := URLs{}.UserShow("42") // /users/42
+ip := middleware.ClientIPFrom(c)</code></pre></div>
+      </section>
+
+      <section id="middleware">
+        <h2>Middleware</h2>
+        <p>The standard set is small and composable. The first middleware added is the outermost.</p>
+        <div class="code"><pre><code class="language-go">kernel.Use(
+	middleware.Logger(),
+	middleware.RequestID(),
+	middleware.ClientIP(middleware.ClientIPConfig{
+		TrustedProxies: []string{"10.0.0.0/8"},
+	}),
+	middleware.BodyLimit(10 &lt;&lt; 20),
+	middleware.SecureHeaders(),
+	middleware.Compress(),
+)</code></pre></div>
+        <ul>
+          <li><code>Logger</code>, <code>RequestID</code>, <code>SecureHeaders</code>.</li>
+          <li><code>ClientIP</code> resolves trusted proxy chains; <code>RateLimiter</code> uses it automatically.</li>
+          <li><code>CSRF</code> supports path exemptions: <code>CSRFWith(CSRFConfig{Except: []string{"/api/*"}})</code>.</li>
+          <li><code>RateLimiter</code>, <code>CORS</code>, <code>Timeout</code>, <code>BodyLimit</code>, <code>Compress</code>, <code>SignedURL</code>.</li>
+        </ul>
+      </section>
+
+      <section id="responses">
+        <h2>Responses and real-time</h2>
+        <ul>
+          <li><code>JSON</code>, <code>String</code>, <code>Bytes</code>, <code>Stream</code>, <code>Download</code>.</li>
+          <li><code>SendContent</code> supports Range, HEAD, Last-Modified and conditional requests.</li>
+          <li><code>EventStream</code> writes Server-Sent Events.</li>
+          <li><code>bracket/websocket</code> implements RFC 6455 server-side WebSocket.</li>
+        </ul>
+        <div class="code"><pre><code class="language-go">stream, err := c.EventStream()
+if err != nil {
+	return err
+}
+return stream.Send("progress", map[string]int{"percent": 50})</code></pre></div>
+      </section>
+
+      <section id="binding">
+        <h2>Binding and validation</h2>
+        <ul>
+          <li><code>BindJSON</code>, <code>BindForm</code>, <code>BindQuery</code>.</li>
+          <li>Multipart uploads with <code>FormFile</code> and <code>FormFiles</code>.</li>
+          <li>Generated rules: <code>required</code>, <code>min/max</code>, <code>email</code>, <code>url</code>, <code>uuid</code>, <code>gt/lt</code>, <code>eqfield/nefield</code>, nested structs, slices, maps and pointers.</li>
+          <li>Error keys use <code>json</code>, then <code>form</code>, then the Go field name. Non-required fields skip other rules when zero/empty; add <code>required</code> when <code>min/max</code> must apply at zero.</li>
+        </ul>
+        <div class="code"><pre><code class="language-go">type CreateUser struct {
+	Name  string `json:"name" validate:"required,min=2"`
+	Email string `json:"email" validate:"required,email"`
+}</code></pre></div>
+      </section>
+
+      <section id="container">
+        <h2>Container and config</h2>
+        <div class="code"><pre><code class="language-go">//bracket:provide
+func NewUserRepository(logger *slog.Logger) *UserRepository
+
+//bracket:inject
+type UserService struct {
+	Repo *UserRepository
+}</code></pre></div>
+        <p>Config is generated from environment variables:</p>
+        <div class="code"><pre><code class="language-go">//bracket:config
+type Config struct {
+	Addr string `env:"BRACKET_ADDR" default:":8080"`
+}</code></pre></div>
+      </section>
+
+      <section id="database">
+        <h2>Database and migrations</h2>
+        <ul>
+          <li><code>database/sql</code> connection management.</li>
+          <li>Pure SQL builders: SELECT, INSERT, UPDATE, DELETE, JOIN, GROUP BY, HAVING, filters and pagination.</li>
+          <li>Generated migrations and <code>MigrateFromEnv</code>.</li>
+        </ul>
+        <div class="code"><pre><code class="language-go">//bracket:migration 0001_init
+func Init(ctx context.Context, tx *database.Tx) error {
+	return nil
+}</code></pre></div>
+      </section>
+
+      <section id="auth">
+        <h2>Auth and session</h2>
+        <ul>
+          <li>PBKDF2-HMAC-SHA256 password hashing.</li>
+          <li>HMAC signed tokens and expiring signed URLs.</li>
+          <li>Generated policies, roles and claims.</li>
+          <li>Memory and SQL session stores, flash messages and CSRF.</li>
+        </ul>
+      </section>
+
+      <section id="infrastructure">
+        <h2>Infrastructure packages</h2>
+        <ul>
+          <li><code>cache</code>: memory/SQL TTL cache, single-flight loading, prefix deletion.</li>
+          <li><code>storage</code>: <code>os.Root</code> local storage and range streams.</li>
+          <li><code>queue</code>: file/SQL queues, retries, dead-letter and concurrent workers.</li>
+          <li><code>mail</code>: RFC 5322 messages and SMTP.</li>
+          <li><code>event</code>, <code>scheduler</code>, <code>console</code> and <code>view</code>.</li>
+          <li><code>imaging</code>: image metadata and PNG/JPEG thumbnails.</li>
+        </ul>
+      </section>
+
+      <section id="observability">
+        <h2>Observability</h2>
+        <ul>
+          <li>Prometheus-compatible HTTP metrics.</li>
+          <li>W3C <code>traceparent</code> tracing.</li>
+          <li><code>RequestID</code>, <code>slog</code> logging and graceful shutdown.</li>
+        </ul>
+      </section>
+
+      <section id="errors">
+        <h2>Errors</h2>
+        <p>The default error body is JSON. Opt into RFC 9457 Problem Details or an HTML error page:</p>
+        <div class="code"><pre><code class="language-go">kernel.SetErrorHandler(http.ProblemHandler)
+// or: kernel.SetErrorHandler(http.HTMLErrorHandler)
+
+return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
+	WithExtension("code", "media_locked")</code></pre></div>
+      </section>
+
+      <section id="packages">
+        <h2>Packages</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Package</th><th>Responsibility</th></tr></thead>
+            <tbody>
+              <tr><td><code>http</code></td><td>router, context, responses, middleware, kernel, binding, static files</td></tr>
+              <tr><td><code>middleware</code></td><td>logging, request IDs, security, CSRF, rate limit, CORS, timeout, body limit, compression, signed URLs, client IP</td></tr>
+              <tr><td><code>auth</code></td><td>passwords, signed tokens/URLs, users and policies</td></tr>
+              <tr><td><code>session</code></td><td>cookie-backed sessions and stores</td></tr>
+              <tr><td><code>database</code></td><td>SQL builders, pagination and migrations</td></tr>
+              <tr><td><code>cache</code>, <code>storage</code>, <code>queue</code>, <code>mail</code></td><td>application infrastructure</td></tr>
+              <tr><td><code>event</code>, <code>scheduler</code>, <code>console</code>, <code>view</code></td><td>application structure and background work</td></tr>
+              <tr><td><code>imaging</code>, <code>metrics</code>, <code>tracing</code>, <code>websocket</code></td><td>media, observability and real-time</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="versioning">
+        <h2>Versioning</h2>
+        <p><code>v1.0.0</code> froze the public package API and generated-code contract. Backward-compatible features and fixes ship as minor/patch releases; incompatible changes require a new major version.</p>
+      </section>
+
+      <footer class="site-footer">
+        <a class="brand" href="index.html">
+          <span class="brand-mark">{</span>
+          <span class="brand-name">bracket</span>
+          <span class="brand-mark">}</span>
+        </a>
+        <span>v1.0.0 · Go standard library only · compile-time oriented</span>
+        <span class="footer-links">
+          <a href="https://github.com/Toolifya/bracket">GitHub</a> ·
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/CONTRIBUTING.md">Contributing</a> ·
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/LICENSE">MIT License</a>
+        </span>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
