@@ -2,6 +2,13 @@
 
 Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralandırılır.
 
+## [1.1.1] - 2026-12-05
+
+### Düzeltilen
+
+- `bracket.Version` sabiti yayınlanan sürümle (`v1.1.1`) eşitlendi.
+- `v1.0.0` (`b129cd3`) ve `v1.1.0` (`97003c4`) etiketleri geriye dönük olarak sabit tutuldu; yeni düzeltmeler `v1.1.1` ile yayınlanır.
+
 ## [1.1.0] - 2026-12-05
 
 ### Eklenen

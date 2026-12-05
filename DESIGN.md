@@ -700,6 +700,11 @@ return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
 
 ## 7. Yol Haritası
 
+### v1.1.1 — Sürüm sabiti düzeltmesi (tamamlandı)
+
+- `bracket.Version` ve dokümantasyon sürüm etiketleri yayınlanan sürümle eşitlendi.
+- `v1.0.0` ve `v1.1.0` etiketleri geriye dönük olarak sabit tutulur.
+
 ### v1.1.0 — Container tabanlı handler'lar ve çok dilli dokümantasyon (tamamlandı)
 
 - `@Controller.Method` route sözdizimi ve `RegisterRoutesWith(router, container)` ile container tabanlı handler çözümü.
