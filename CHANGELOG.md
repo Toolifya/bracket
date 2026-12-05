@@ -11,6 +11,8 @@ Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://sem
 - `RequestID` kimlikleri toplu `crypto/rand` tamponundan üretilir (~250 ns → ~170 ns).
 - `Context` ve `ResponseWriter` tek allocation'da tutulur (istek başına 2 → 1).
 - `Context.JSON` havuzlanmış buffer + encoder kullanır (5 → 4 allocation).
+- `DecodeJSON`/`BindJSON` sıcak yolunda `boundedReader` havuzlanır ve trailing kontrolü allocation yapmaz (13 → 12 allocation).
+- `Compress` `Accept-Encoding` negotiation'ı map ve `strings.Split` kullanmadan, 0 allocation ile çalışır (gzip yanıt yolu 30 → 22 allocation).
 
 ## [1.4.0] - 2026-12-05
 

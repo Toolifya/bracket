@@ -327,46 +327,35 @@ func (w *compressWriter) close() error {
 }
 
 // negotiateCompressor picks the server-preferred codec with the highest client
-// quality value. It returns nil when no codec is acceptable.
+// quality value. It returns nil when no codec is acceptable. The header is
+// parsed in place so the common path does not allocate a map or token slice.
 func negotiateCompressor(header string, compressors []Compressor) Compressor {
-	if len(compressors) == 0 {
+	if len(compressors) == 0 || header == "" {
 		return nil
 	}
-	accepted := parseAcceptEncoding(header)
-	if len(accepted) == 0 {
-		return nil
-	}
-	wildcard, hasWildcard := accepted["*"]
-	var best Compressor
-	bestQuality := 0.0
-	for _, compressor := range compressors {
-		if compressor == nil {
-			continue
-		}
-		quality, ok := accepted[strings.ToLower(compressor.Encoding())]
-		if !ok {
-			if !hasWildcard {
-				continue
-			}
-			quality = wildcard
-		}
-		if quality <= 0 || quality <= bestQuality {
-			continue
-		}
-		best = compressor
-		bestQuality = quality
-	}
-	return best
-}
 
-// parseAcceptEncoding returns encoding -> quality. The first value wins for
-// duplicate tokens.
-func parseAcceptEncoding(header string) map[string]float64 {
-	result := make(map[string]float64)
-	for _, part := range strings.Split(header, ",") {
-		part = strings.TrimSpace(part)
-		if part == "" {
-			continue
+	var qualityBuffer [8]float64
+	var seenBuffer [8]bool
+	qualities := qualityBuffer[:0]
+	seen := seenBuffer[:0]
+	if len(compressors) <= len(qualityBuffer) {
+		qualities = qualityBuffer[:len(compressors)]
+		seen = seenBuffer[:len(compressors)]
+	} else {
+		qualities = make([]float64, len(compressors))
+		seen = make([]bool, len(compressors))
+	}
+
+	wildcard := 0.0
+	hasWildcard := false
+	rest := header
+	for rest != "" {
+		part := rest
+		if index := strings.IndexByte(rest, ','); index >= 0 {
+			part = rest[:index]
+			rest = rest[index+1:]
+		} else {
+			rest = ""
 		}
 		name, params, _ := strings.Cut(part, ";")
 		name = strings.ToLower(strings.TrimSpace(name))
@@ -374,20 +363,73 @@ func parseAcceptEncoding(header string) map[string]float64 {
 			continue
 		}
 		quality := 1.0
-		for _, parameter := range strings.Split(params, ";") {
-			key, value, ok := strings.Cut(strings.TrimSpace(parameter), "=")
-			if !ok || !strings.EqualFold(strings.TrimSpace(key), "q") {
+		if parsed, ok := parseQuality(params); ok {
+			quality = parsed
+		}
+		if name == "*" {
+			if !hasWildcard {
+				wildcard = quality
+				hasWildcard = true
+			}
+			continue
+		}
+		for index, compressor := range compressors {
+			if compressor == nil || seen[index] {
 				continue
 			}
-			if parsed, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err == nil {
-				quality = parsed
+			if strings.EqualFold(name, compressor.Encoding()) {
+				qualities[index] = quality
+				seen[index] = true
 			}
 		}
-		if _, exists := result[name]; !exists {
-			result[name] = quality
+	}
+
+	best := -1
+	bestQuality := 0.0
+	for index, compressor := range compressors {
+		if compressor == nil {
+			continue
+		}
+		quality := 0.0
+		if seen[index] {
+			quality = qualities[index]
+		} else if hasWildcard {
+			quality = wildcard
+		}
+		if quality <= 0 || quality <= bestQuality {
+			continue
+		}
+		best = index
+		bestQuality = quality
+	}
+	if best < 0 {
+		return nil
+	}
+	return compressors[best]
+}
+
+// parseQuality returns the last q parameter in params, matching the usual
+// Accept-Encoding precedence.
+func parseQuality(params string) (float64, bool) {
+	quality, found := 0.0, false
+	for params != "" {
+		parameter := params
+		if index := strings.IndexByte(params, ';'); index >= 0 {
+			parameter = params[:index]
+			params = params[index+1:]
+		} else {
+			params = ""
+		}
+		key, value, ok := strings.Cut(parameter, "=")
+		if !ok || !strings.EqualFold(strings.TrimSpace(key), "q") {
+			continue
+		}
+		if parsed, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err == nil {
+			quality = parsed
+			found = true
 		}
 	}
-	return result
+	return quality, found
 }
 
 func compressible(contentType string, types []string) bool {

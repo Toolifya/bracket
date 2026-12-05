@@ -4,6 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"sync"
+)
+
+var (
+	boundedReaderPool = sync.Pool{New: func() any { return &boundedReader{} }}
+	jsonTrailing      struct{}
 )
 
 // DefaultMaxJSONBodyBytes is the default JSON request body limit (10 MiB).
@@ -37,14 +43,23 @@ func (c *Context) DecodeJSONLimit(v any, limit int64) error {
 		return ErrBodyTooLarge
 	}
 
-	decoder := json.NewDecoder(&boundedReader{reader: c.Request.Body, remaining: limit})
+	reader := boundedReaderPool.Get().(*boundedReader)
+	reader.reader = c.Request.Body
+	reader.remaining = limit
+	defer func() {
+		// Drop the request body reference before returning the reader.
+		reader.reader = nil
+		boundedReaderPool.Put(reader)
+	}()
+	decoder := json.NewDecoder(reader)
+
 	if err := decoder.Decode(v); err != nil {
 		if errors.Is(err, ErrBodyTooLarge) {
 			return ErrBodyTooLarge
 		}
 		return err
 	}
-	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+	if err := decoder.Decode(&jsonTrailing); err != io.EOF {
 		if errors.Is(err, ErrBodyTooLarge) {
 			return ErrBodyTooLarge
 		}

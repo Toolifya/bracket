@@ -203,19 +203,6 @@ func TestCompressNilContext(t *testing.T) {
 	}
 }
 
-func TestParseAcceptEncoding(t *testing.T) {
-	parsed := parseAcceptEncoding("gzip;q=0.5, br, *;q=0.1")
-	if parsed["gzip"] != 0.5 || parsed["br"] != 1 || parsed["*"] != 0.1 {
-		t.Fatalf("parsed = %v", parsed)
-	}
-	if len(parseAcceptEncoding("")) != 0 {
-		t.Fatal("empty header should parse to no tokens")
-	}
-	if got := parseAcceptEncoding("gzip;q=0.5, gzip;q=1")["gzip"]; got != 0.5 {
-		t.Fatalf("duplicate token = %v, want first value", got)
-	}
-}
-
 func TestNegotiateCompressor(t *testing.T) {
 	gzip := Gzip(0)
 	deflate := Deflate(0)
@@ -234,6 +221,8 @@ func TestNegotiateCompressor(t *testing.T) {
 		{"", []Compressor{gzip}, ""},
 		{"gzip;q=0, *;q=1", []Compressor{gzip, br}, "br"},
 		{"br, gzip", []Compressor{br, gzip}, "br"},
+		{"gzip;q=0.5, gzip;q=1, br;q=0.7", []Compressor{gzip, br}, "br"},
+		{"gzip;q=0.5, br;q=0.5", []Compressor{gzip, br}, "gzip"},
 	}
 	for _, test := range tests {
 		got := negotiateCompressor(test.header, test.available)
