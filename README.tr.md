@@ -1202,6 +1202,15 @@ func SendWelcome(ctx context.Context, event *UserRegistered) error {
 }
 ```
 
+Listener da container'dan çözülebilir; `bracket generate` container listener varsa `NewEvents()` yerine `NewEventsWith(container)` üretir:
+
+```go
+//bracket:listener user.registered -> @App.SendWelcome
+func (a *App) SendWelcome(ctx context.Context, event *UserRegistered) error {
+	return a.Mailer.Send(ctx, event.Email)
+}
+```
+
 `bracket generate` bu bildirimlerden `events_gen.go` üretir:
 
 ```go

@@ -2,6 +2,12 @@
 
 Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralandırılır.
 
+## [Yayınlanmadı]
+
+### Eklenen
+
+- `//bracket:listener EVENT -> @Controller.Method` container biçimi. Container listener içeren paketlerde `NewEvents()` yerine `NewEventsWith(container)` üretilir; tümü düz olan paketlerde mevcut `NewEvents()` korunur.
+
 ## [1.3.0] - 2026-12-05
 
 ### Eklenen

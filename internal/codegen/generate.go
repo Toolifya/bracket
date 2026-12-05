@@ -175,7 +175,7 @@ func run(dir string, write bool) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	eventContent, err := event.Render(eventModel)
+	eventContent, err := event.RenderWith(eventModel, containerModel)
 	if err != nil {
 		return Result{}, err
 	}
