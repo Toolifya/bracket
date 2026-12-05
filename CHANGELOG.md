@@ -6,8 +6,14 @@ Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://sem
 
 ### Eklenen
 
-- `http.Context.FormFilesStream`: aynı alandaki her dosyayı `create(FileStream)` ile seçilen bir `io.Writer`'a akıtır ve `[]FileStream` döner. `FormFiles` gibi eksik alan veya multipart olmayan istekte boş liste döner; `maxBytes` her dosyaya ayrı uygulanır, `io.Closer` yazıcılar işlem sonunda kapatılır ve hata durumunda o ana kadar akıtılan dosyalar döner.
+- `//bracket:listener EVENT -> @Controller.Method` container biçimi. Container listener içeren paketlerde `NewEvents()` yerine `NewEventsWith(container)` üretilir; tümü düz olan paketlerde mevcut `NewEvents()` korunur.
 - `bracket new -template web` artık `//bracket:inject` bir `HomeController` ve `@HomeController.Index` route'u üretir; yeni projeler container tabanlı handler desenini ilk çalıştırmada gösterir. `/health` düz paket fonksiyonu olarak kalır.
+
+## [1.3.0] - 2026-12-05
+
+### Eklenen
+
+- `http.Context.FormFilesStream`: aynı alandaki her dosyayı `create(FileStream)` ile seçilen bir `io.Writer`'a akıtır ve `[]FileStream` döner. `FormFiles` gibi eksik alan veya multipart olmayan istekte boş liste döner; `maxBytes` her dosyaya ayrı uygulanır, `io.Closer` yazıcılar işlem sonunda kapatılır ve hata durumunda o ana kadar akıtılan dosyalar döner.
 - `//bracket:schedule NAME CRON -> @Controller.Method` ve `//bracket:policy NAME -> @Controller.Method` container biçimleri. Container içeren paketlerde `SchedulesWith(container)` ve `PoliciesWith(container)` / `CheckPolicyWith(ctx, container, user, name)` üretilir; tümü düz olan paketlerde mevcut `Schedules`, `Policies` ve `CheckPolicy` korunur.
 
 ## [1.2.0] - 2026-12-05

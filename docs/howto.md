@@ -58,9 +58,9 @@ if err := console.Run(ctx, CommandsWith(container), os.Args[1:]); err != nil {
 
 Düz komutlar (`//bracket:command greet`) değişmeden çalışır; ikisi karışık kullanılabilir.
 
-## Container task ve policy bağlama
+## Container task, policy ve listener bağlama
 
-`//bracket:schedule` ve `//bracket:policy` de `@Controller.Method` kabul eder:
+`//bracket:schedule`, `//bracket:policy` ve `//bracket:listener` de `@Controller.Method` kabul eder:
 
 ```go
 //bracket:inject
@@ -77,9 +77,14 @@ func (a *App) Cleanup(ctx context.Context) error {
 func (a *App) Admin(ctx context.Context, user *auth.User) error {
 	return a.Store.RequireAdmin(ctx, user)
 }
+
+//bracket:listener user.registered -> @App.OnRegistered
+func (a *App) OnRegistered(ctx context.Context, event *UserRegistered) error {
+	return a.Store.Welcome(ctx, event.Email)
+}
 ```
 
-Container içerdiklerinde sırasıyla `SchedulesWith(container)` ve `PoliciesWith(container)` / `CheckPolicyWith(ctx, container, user, name)` üretilir.
+Container içerdiklerinde sırasıyla `SchedulesWith(container)`, `PoliciesWith(container)` / `CheckPolicyWith(ctx, container, user, name)` ve `NewEventsWith(container)` üretilir.
 
 ## HTML hata sayfası
 

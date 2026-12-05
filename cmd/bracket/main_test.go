@@ -18,7 +18,7 @@ func TestRunVersion(t *testing.T) {
 	if code := run([]string{"version"}, &stdout, &stderr); code != 0 {
 		t.Fatalf("exit code = %d, stderr = %q", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "bracket 1.2.0") {
+	if !strings.Contains(stdout.String(), "bracket 1.3.0") {
 		t.Fatalf("stdout = %q", stdout.String())
 	}
 }

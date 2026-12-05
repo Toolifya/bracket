@@ -8,13 +8,17 @@ import (
 	"github.com/Toolifya/bracket/auth"
 )
 
-// Policies lists every policy declared with //bracket:policy,
-// ordered by name.
-var Policies = []auth.Policy{
-	auth.NewPolicy("admin", AdminPolicy),
+// PoliciesWith builds every policy declared with //bracket:policy,
+// ordered by name. @Controller.Method policies are resolved through
+// container.
+func PoliciesWith(container *Container) []auth.Policy {
+	return []auth.Policy{
+		auth.NewPolicy("admin", AdminPolicy),
+		auth.NewPolicy("editor", container.App.EditorPolicy),
+	}
 }
 
-// CheckPolicy runs the named policy or returns auth.UnknownPolicyError.
-func CheckPolicy(ctx context.Context, user *auth.User, name string) error {
-	return auth.Authorize(ctx, user, Policies, name)
+// CheckPolicyWith runs the named policy or returns auth.UnknownPolicyError.
+func CheckPolicyWith(ctx context.Context, container *Container, user *auth.User, name string) error {
+	return auth.Authorize(ctx, user, PoliciesWith(container), name)
 }
