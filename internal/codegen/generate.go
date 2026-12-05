@@ -13,6 +13,7 @@ import (
 	"github.com/Toolifya/bracket/internal/form"
 	"github.com/Toolifya/bracket/internal/load"
 	"github.com/Toolifya/bracket/internal/migrate"
+	"github.com/Toolifya/bracket/internal/model"
 	"github.com/Toolifya/bracket/internal/policy"
 	"github.com/Toolifya/bracket/internal/scheduler"
 	"github.com/Toolifya/bracket/internal/validate"
@@ -66,6 +67,10 @@ type Result struct {
 	EventsPath    string
 	Events        int
 	EventsChanged bool
+
+	ModelsPath    string
+	Models        int
+	ModelsChanged bool
 }
 
 // Stale reports whether any generated file is out of date.
@@ -108,6 +113,9 @@ func (r Result) StaleFiles() []string {
 	}
 	if r.EventsChanged {
 		files = append(files, r.EventsPath)
+	}
+	if r.ModelsChanged {
+		files = append(files, r.ModelsPath)
 	}
 	return files
 }
@@ -217,6 +225,15 @@ func run(dir string, write bool) (Result, error) {
 		return Result{}, err
 	}
 
+	modelModel, err := model.Scan(pkg.loaded)
+	if err != nil {
+		return Result{}, err
+	}
+	modelContent, err := model.Render(modelModel)
+	if err != nil {
+		return Result{}, err
+	}
+
 	result := Result{
 		Path:           filepath.Join(pkg.Dir, OutputFile),
 		Routes:         len(pkg.Routes),
@@ -248,6 +265,9 @@ func run(dir string, write bool) (Result, error) {
 
 		EventsPath: filepath.Join(pkg.Dir, event.OutputFile),
 		Events:     len(eventModel.Events),
+
+		ModelsPath: filepath.Join(pkg.Dir, model.OutputFile),
+		Models:     len(modelModel.Types),
 	}
 
 	result.Changed, err = syncFile(result.Path, routesContent, write)
@@ -291,6 +311,10 @@ func run(dir string, write bool) (Result, error) {
 		return Result{}, err
 	}
 	result.EventsChanged, err = syncFile(result.EventsPath, eventContent, write)
+	if err != nil {
+		return Result{}, err
+	}
+	result.ModelsChanged, err = syncFile(result.ModelsPath, modelContent, write)
 	if err != nil {
 		return Result{}, err
 	}

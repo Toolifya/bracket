@@ -13,6 +13,7 @@ const (
 	PoliciesFile   = "policies_gen.go"
 	ViewsFile      = "views_gen.go"
 	EventsFile     = "events_gen.go"
+	ModelsFile     = "models_gen.go"
 )
 
 // Generated reports whether name is a Bracket-generated file.

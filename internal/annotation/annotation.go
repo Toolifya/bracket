@@ -16,6 +16,7 @@ const (
 	View      = "bracket:view"
 	Event     = "bracket:event"
 	Listener  = "bracket:listener"
+	Model     = "bracket:model"
 )
 
 // Args matches a single line comment against directive and returns the

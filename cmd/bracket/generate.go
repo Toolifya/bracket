@@ -84,6 +84,9 @@ func reportCheck(result codegen.Result, stdout, stderr io.Writer) int {
 		if result.EventsChanged {
 			fmt.Fprintf(stderr, "bracket: %s is out of date; run bracket generate\n", result.EventsPath)
 		}
+		if result.ModelsChanged {
+			fmt.Fprintf(stderr, "bracket: %s is out of date; run bracket generate\n", result.ModelsPath)
+		}
 		return 1
 	}
 
@@ -170,6 +173,17 @@ func reportGenerate(result codegen.Result, stdout io.Writer) int {
 		fmt.Fprintf(stdout, "%s %s (%s)\n", status, result.BindingsPath, bindingCount(result.Bindings))
 	case result.BindingsChanged:
 		fmt.Fprintf(stdout, "removed %s\n", result.BindingsPath)
+	}
+
+	switch {
+	case result.Models > 0:
+		status = "unchanged"
+		if result.ModelsChanged {
+			status = "generated"
+		}
+		fmt.Fprintf(stdout, "%s %s (%s)\n", status, result.ModelsPath, modelCount(result.Models))
+	case result.ModelsChanged:
+		fmt.Fprintf(stdout, "removed %s\n", result.ModelsPath)
 	}
 
 	switch {
@@ -279,6 +293,13 @@ func bindingCount(count int) string {
 		return "1 form type"
 	}
 	return fmt.Sprintf("%d form types", count)
+}
+
+func modelCount(count int) string {
+	if count == 1 {
+		return "1 model"
+	}
+	return fmt.Sprintf("%d models", count)
 }
 
 func migrationCount(count int) string {

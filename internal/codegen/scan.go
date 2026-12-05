@@ -21,7 +21,7 @@ type Package struct {
 
 // Scan parses the buildable Go files in dir and collects route directives.
 func Scan(dir string) (Package, error) {
-	loaded, err := load.Load(dir, load.RoutesFile, load.URLsFile, load.ContainerFile, load.ValidateFile, load.BindFile, load.MigrationsFile, load.CommandsFile, load.SchedulesFile, load.PoliciesFile, load.ViewsFile, load.EventsFile)
+	loaded, err := load.Load(dir, load.RoutesFile, load.URLsFile, load.ContainerFile, load.ValidateFile, load.BindFile, load.MigrationsFile, load.CommandsFile, load.SchedulesFile, load.PoliciesFile, load.ViewsFile, load.EventsFile, load.ModelsFile)
 	if err != nil {
 		return Package{}, fmt.Errorf("scan: %w", err)
 	}

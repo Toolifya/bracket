@@ -73,6 +73,7 @@ annotations:
   //bracket:policy NAME              (plain policy function)
   //bracket:policy NAME -> @C.Method  (container policy via DI)
   //bracket:view NAME (renders views/NAME.html inside views/layout.html)
+  //bracket:model                            (on a struct; emits Scan<Name>)
   validate:"required,min=2,email"            (on request struct fields)
 
 example:
