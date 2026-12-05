@@ -14,7 +14,7 @@ Kaynak ve katkı: [github.com/Toolifya/bracket](https://github.com/Toolifya/brac
 - [日本語](../README.ja.md)
 - [简体中文](../README.zh-CN.md)
 
-Dokümantasyon sayfasında sağ üstteki dil seçicisiyle aşağıdaki sayfalar arasında geçiş yapılır. Türkçe ve İngilizce sayfalar ayrıntılı; diğer diller özet + bağlantı sayfalarıdır.
+Dokümantasyon sayfasında sağ üstteki dil seçicisiyle aşağıdaki diller arasında geçiş yapılır. Tüm diller aynı sidebar ve bölüm yapısını paylaşır; Türkçe sayfa en ayrıntılı sürümdür.
 
 ## Görüntüleme
 
@@ -32,11 +32,11 @@ python3 -m http.server 8080
 docs/
   index.html          Türkçe dokümantasyon (giriş, rehberler, referans)
   en/index.html       English documentation
-  de/index.html       Deutsch
-  es/index.html       Español
-  fr/index.html       Français
-  ja/index.html       日本語
-  zh-CN/index.html    简体中文
+  de/index.html       Deutsche Dokumentation
+  es/index.html       Documentación en español
+  fr/index.html       Documentation française
+  ja/index.html       日本語ドキュメント
+  zh-CN/index.html    简体中文文档
   howto.md            Kısa kullanım desenleri (DI handler, hata, CSRF, doğrulama)
   assets/
     styles.css        Tema değişkenleri, responsive düzen, kod/tablo/callout stilleri

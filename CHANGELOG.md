@@ -85,7 +85,7 @@ Bracket'in ilk kamuya açık sürümü. MIT lisanslı, sıfır bağımlılıklı
 - MIT lisansı, katkı rehberi, güvenlik politikası ve davranış kuralları.
 - GitHub CI (format, vet, test, race, generator, docs, sıfır bağımlılık kontrolü), Pages ve Dependabot.
 - Issue/PR şablonları, `Makefile`, `.editorconfig`, `.gitattributes`.
-- Statik dokümantasyon sayfasına dil seçici eklendi: ayrıntılı Türkçe/İngilizce sayfalar ve Almanca, İspanyolca, Fransızca, Japonca, Basitleştirilmiş Çince özet sayfaları.
+- Statik dokümantasyon sayfasına dil seçici eklendi: tüm diller aynı sidebar ve bölüm yapısını paylaşır; Türkçe sayfa en ayrıntılı sürümdür.
 - İngilizce README özeti ve badge'ler; Türkçe ayrıntılı dokümantasyon.
 
 ### Güvenlik

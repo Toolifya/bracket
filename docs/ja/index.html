@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Bracket — コンパイル時指向の Go Web フレームワーク</title>
-  <meta name="description" content="Bracket は Go 標準ライブラリだけで動く、依存パッケージ不要のコンパイル時指向 Web フレームワークです。" />
+  <meta name="description" content="Bracket は Go 標準ライブラリだけで作られた、依存パッケージ不要のコンパイル時指向 Web フレームワークです。" />
   <meta name="theme-color" content="#080c17" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080c17'/%3E%3Ctext x='32' y='45' font-size='42' text-anchor='middle' fill='%2338bdf8' font-family='monospace'%3E%7B%7D%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="../assets/styles.css" />
@@ -12,34 +12,75 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="index.html" aria-label="Bracket documentation">
+    <a class="brand" href="index.html" aria-label="Bracket ドキュメント ホーム">
       <span class="brand-mark">{</span>
       <span class="brand-name">bracket</span>
       <span class="brand-mark">}</span>
       <span class="version-badge">v1.0.0</span>
     </a>
     <div class="topbar-actions">
+      <label class="search">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="search" type="search" placeholder="セクションを検索…" autocomplete="off" aria-label="ドキュメントを検索" />
+        <kbd>/</kbd>
+      </label>
       <label class="lang-select">
-        <select id="langSelect" aria-label="Language">
+        <select id="langSelect" aria-label="言語">
           <option value="../index.html">Türkçe</option>
           <option value="../en/index.html">English</option>
           <option value="../de/index.html">Deutsch</option>
           <option value="../es/index.html">Español</option>
           <option value="../fr/index.html">Français</option>
-          <option value="index.html" selected>日本語</option>
+          <option value="../ja/index.html" selected>日本語</option>
           <option value="../zh-CN/index.html">简体中文</option>
         </select>
       </label>
-      <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle theme" title="Theme">☀</button>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="テーマを切り替え" title="テーマ">☀</button>
     </div>
   </header>
 
-  <div class="layout standalone">
+  <div class="progress" id="progress" aria-hidden="true"></div>
+  <div class="scrim" id="scrim" aria-hidden="true"></div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="ドキュメント">
+      <nav id="nav">
+        <p class="nav-group">はじめに</p>
+        <a href="#intro" data-nav>概要</a>
+        <a href="#quick-start" data-nav>クイックスタート</a>
+        <a href="#routes" data-nav>ルーティング</a>
+        <a href="#middleware" data-nav>ミドルウェア</a>
+
+        <p class="nav-group">コア</p>
+        <a href="#server" data-nav>サーバーとシャットダウン</a>
+        <a href="#container" data-nav>コンテナと設定</a>
+        <a href="#binding" data-nav>バリデーションとバインディング</a>
+        <a href="#database" data-nav>データベースとマイグレーション</a>
+        <a href="#console" data-nav>コンソールとスケジューラ</a>
+        <a href="#auth" data-nav>認証とセッション</a>
+        <a href="#views" data-nav>ビュー</a>
+        <a href="#observability" data-nav>可観測性</a>
+        <a href="#errors" data-nav>エラー</a>
+
+        <p class="nav-group">インフラストラクチャ</p>
+        <a href="#infrastructure" data-nav>キャッシュ · ストレージ · メール · イベント · キュー</a>
+
+        <p class="nav-group">リファレンス</p>
+        <a href="#packages" data-nav>パッケージ</a>
+        <a href="#versioning" data-nav>バージョニングとロードマップ</a>
+        <p class="no-results" id="noResults">一致するセクションはありません。</p>
+      </nav>
+    </aside>
+
     <main class="content">
       <section id="intro" class="hero">
         <span class="hero-kicker">Go · コンパイル時 · 依存パッケージなし</span>
         <h1>Go のための<span class="grad">コンパイル時</span>Web フレームワーク</h1>
-        <p class="hero-lead">Bracket はルート、DI、設定、バリデーション、フォーム、マイグレーション、コマンド、スケジューラ、ポリシー、ビュー、イベントを通常の Go コードに変換します。実行時リフレクション、サービスロケータ、外部依存はありません。</p>
+        <p class="hero-lead">
+          Bracket はルート、DI、設定、バリデーション、フォーム、マイグレーション、コマンド、スケジュール、ポリシー、
+          ビュー、イベントの宣言を通常の Go コードに変換します。実行時リフレクションも、サービスロケータも、
+          サードパーティ依存もありません。
+        </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#quick-start">クイックスタート →</a>
           <a class="btn btn-ghost" href="https://github.com/Toolifya/bracket">GitHub</a>
@@ -60,30 +101,207 @@ cd my-app
 go generate ./...
 go run .</code></pre></div>
         <p><code>bracket new</code> は対話式で、プロジェクト名、モジュールパス、テンプレート（<code>minimal</code>、<code>api</code>、<code>web</code>）を尋ねます。</p>
+        <div class="code"><pre><code class="language-go">package main
+
+import (
+	"context"
+	"log"
+
+	"github.com/Toolifya/bracket/http"
+)
+
+func main() {
+	router := http.NewRouter()
+	router.Get("/health", func(c *http.Context) error {
+		return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
+	})
+	log.Fatal(http.NewKernel(router).Run(context.Background(), ":8080"))
+}</code></pre></div>
       </section>
 
-      <section id="features">
-        <h2>機能</h2>
+      <section id="routes">
+        <h2>ルーティング</h2>
+        <div class="code"><pre><code class="language-go">//bracket:route GET /users/{id} -> users.Show name=user.show
+//bracket:route POST /users -> users.Create requireJSON
+//bracket:route GET /todos -> @TodoController.Index</code></pre></div>
         <ul>
-          <li>HTTP コア：ルーター、グループ、ミドルウェア、Cookie、静的ファイル、Range、SSE、WebSocket。</li>
-          <li>コンパイル時生成：ルート、URL ヘルパー、DI コンテナ、バリデーション、フォームバインディング、マイグレーション、コマンド、スケジュール、ポリシー、ビュー、イベント。</li>
-          <li><code>@Controller.Method</code> と <code>RegisterRoutesWith</code> によるコンテナ解決ハンドラ。</li>
-          <li>認証/セッション、SQL ビルダーとマイグレーション、キャッシュ、ストレージ、キュー、メール、スケジューラ、イベント。</li>
-          <li>Problem Details（RFC 9457）、HTML エラーページ、信頼済みプロキシ対応 <code>ClientIP</code>、CSRF 例外、署名付き URL。</li>
-          <li>Prometheus 互換メトリクス、W3C トレーシング、<code>slog</code>。</li>
+          <li>静的、<code>{id}</code>、<code>{path...}</code> パターン。グループとルート単位のミドルウェア。</li>
+          <li><code>name=</code> は <code>urls_gen.go</code> に型付き URL ヘルパーを生成します。</li>
+          <li><code>@Controller.Method</code> は生成されたコンテナからハンドラを解決します。</li>
+          <li>パッケージが <code>@</code> ハンドラを使用する場合、<code>RegisterRoutesWith(router, container)</code> が生成されます。<code>RegisterRoutes(router)</code> は互換性を保ち、自身でコンテナを構築します。</li>
+        </ul>
+        <div class="code"><pre><code class="language-go">link := URLs{}.UserShow("42") // /users/42
+ip := middleware.ClientIPFrom(c)</code></pre></div>
+      </section>
+
+      <section id="middleware">
+        <h2>ミドルウェア</h2>
+        <p>標準のセットは小さく、組み合わせて使えます。最初に追加したミドルウェアが最も外側になります。</p>
+        <div class="code"><pre><code class="language-go">kernel.Use(
+	middleware.Logger(),
+	middleware.RequestID(),
+	middleware.ClientIP(middleware.ClientIPConfig{
+		TrustedProxies: []string{"10.0.0.0/8"},
+	}),
+	middleware.BodyLimit(10 &lt;&lt; 20),
+	middleware.SecureHeaders(),
+	middleware.Compress(),
+)</code></pre></div>
+        <ul>
+          <li><code>Logger</code>、<code>RequestID</code>、<code>SecureHeaders</code>。</li>
+          <li><code>ClientIP</code> は信頼されたプロキシチェーンを解決します。<code>RateLimiter</code> はこれを自動的に利用します。</li>
+          <li><code>CSRF</code> はパス除外に対応しています：<code>CSRFWith(CSRFConfig{Except: []string{"/api/*"}})</code>。</li>
+          <li><code>RateLimiter</code>、<code>CORS</code>、<code>Timeout</code>、<code>BodyLimit</code>、<code>Compress</code>、<code>SignedURL</code>。</li>
         </ul>
       </section>
 
-      <section id="docs">
-        <h2>ドキュメント</h2>
+      <section id="responses">
+        <h2>レスポンスとリアルタイム</h2>
         <ul>
-          <li><a href="../../README.md">English README</a></li>
-          <li><a href="../../README.tr.md">Türkçe README</a></li>
-          <li><a href="../howto.md">ハウツー</a></li>
-          <li><a href="../../DESIGN.md">DESIGN.md</a></li>
-          <li><a href="../index.html">Türkçe dokümantasyon</a></li>
-          <li><a href="https://github.com/Toolifya/bracket">GitHub</a></li>
+          <li><code>JSON</code>、<code>String</code>、<code>Bytes</code>、<code>Stream</code>、<code>Download</code>。</li>
+          <li><code>SendContent</code> は Range、HEAD、Last-Modified、条件付きリクエストをサポートします。</li>
+          <li><code>EventStream</code> は Server-Sent Events を書き出します。</li>
+          <li><code>bracket/websocket</code> は RFC 6455 のサーバーサイド WebSocket を実装しています。</li>
         </ul>
+        <div class="code"><pre><code class="language-go">stream, err := c.EventStream()
+if err != nil {
+	return err
+}
+return stream.Send("progress", map[string]int{"percent": 50})</code></pre></div>
+      </section>
+
+      <section id="binding">
+        <h2>バインディングとバリデーション</h2>
+        <ul>
+          <li><code>BindJSON</code>、<code>BindForm</code>、<code>BindQuery</code>。</li>
+          <li><code>FormFile</code> と <code>FormFiles</code> によるマルチパートアップロード。</li>
+          <li>生成されるルール：<code>required</code>、<code>min/max</code>、<code>email</code>、<code>url</code>、<code>uuid</code>、<code>gt/lt</code>、<code>eqfield/nefield</code>、ネストした構造体、スライス、マップ、ポインタ。</li>
+          <li>エラーキーは <code>json</code>、次に <code>form</code>、次に Go のフィールド名を使用します。必須でないフィールドはゼロ値/空のとき他のルールをスキップします。ゼロ値でも <code>min/max</code> を適用したい場合は <code>required</code> を追加してください。</li>
+        </ul>
+        <div class="code"><pre><code class="language-go">type CreateUser struct {
+	Name  string `json:"name" validate:"required,min=2"`
+	Email string `json:"email" validate:"required,email"`
+}</code></pre></div>
+      </section>
+
+      <section id="server">
+        <h2>サーバーとグレースフルシャットダウン</h2>
+        <p><code>Kernel</code> は安全なデフォルトタイムアウトを備えた標準の <code>net/http.Server</code> を構築し、シャットダウン時には処理中のリクエストを待機します。</p>
+        <ul>
+          <li>読み取りヘッダー、読み取り、書き込み、アイドルの各タイムアウトは <code>ServerConfig</code> で設定します。</li>
+          <li>タイムアウトに負の値を指定すると、ストリーミングや SSE のためにそのタイムアウトが無効になります。</li>
+          <li><code>Run(ctx, addr)</code> はコンテキストがキャンセルされると新規接続の受け付けを停止し、正常なシャットダウン時には <code>context.Canceled</code> を返します。</li>
+        </ul>
+      </section>
+
+      <section id="container">
+        <h2>コンテナと設定</h2>
+        <div class="code"><pre><code class="language-go">//bracket:provide
+func NewUserRepository(logger *slog.Logger) *UserRepository
+
+//bracket:inject
+type UserService struct {
+	Repo *UserRepository
+}</code></pre></div>
+        <p>設定は環境変数から生成されます：</p>
+        <div class="code"><pre><code class="language-go">//bracket:config
+type Config struct {
+	Addr string `env:"BRACKET_ADDR" default:":8080"`
+}</code></pre></div>
+      </section>
+
+      <section id="database">
+        <h2>データベースとマイグレーション</h2>
+        <ul>
+          <li><code>database/sql</code> の接続管理。</li>
+          <li>純粋な SQL ビルダー：SELECT、INSERT、UPDATE、DELETE、JOIN、GROUP BY、HAVING、フィルタ、ページネーション。</li>
+          <li>生成されるマイグレーションと <code>MigrateFromEnv</code>。</li>
+        </ul>
+        <div class="code"><pre><code class="language-go">//bracket:migration 0001_init
+func Init(ctx context.Context, tx *database.Tx) error {
+	return nil
+}</code></pre></div>
+      </section>
+
+      <section id="auth">
+        <h2>認証とセッション</h2>
+        <ul>
+          <li>PBKDF2-HMAC-SHA256 によるパスワードハッシュ。</li>
+          <li>HMAC 署名トークンと有効期限付き署名付き URL。</li>
+          <li>生成されるポリシー、ロール、クレーム。</li>
+          <li>メモリと SQL のセッションストア、フラッシュメッセージ、CSRF。</li>
+        </ul>
+      </section>
+
+      <section id="console">
+        <h2>コンソールとスケジューラ</h2>
+        <ul>
+          <li><code>//bracket:command</code> はコマンドレジストリを生成します。<code>console.Run</code> は名前でコマンドを解決します。</li>
+          <li><code>//bracket:schedule</code> は cron タスクを生成します。フレームワークはスケジューラを自動では起動しません。</li>
+        </ul>
+      </section>
+
+      <section id="views">
+        <h2>ビュー</h2>
+        <ul>
+          <li><code>html/template</code> ベースで、<code>embed</code> によりバイナリに埋め込まれます。</li>
+          <li><code>//bracket:view</code> は <code>NewViews()</code> を生成します。レイアウトとパーシャルは <code>views/</code> 配下から検出されます。</li>
+        </ul>
+      </section>
+
+      <section id="infrastructure">
+        <h2>インフラストラクチャパッケージ</h2>
+        <ul>
+          <li><code>cache</code>：メモリ/SQL の TTL キャッシュ、シングルフライト読み込み、プレフィックス削除。</li>
+          <li><code>storage</code>：<code>os.Root</code> によるローカルストレージとレンジストリーム。</li>
+          <li><code>queue</code>：ファイル/SQL キュー、リトライ、デッドレター、並行ワーカー。</li>
+          <li><code>mail</code>：RFC 5322 メッセージと SMTP。</li>
+          <li><code>event</code>、<code>scheduler</code>、<code>console</code>、<code>view</code>。</li>
+          <li><code>imaging</code>：画像メタデータと PNG/JPEG サムネイル。</li>
+        </ul>
+      </section>
+
+      <section id="observability">
+        <h2>可観測性</h2>
+        <ul>
+          <li>Prometheus 互換の HTTP メトリクス。</li>
+          <li>W3C <code>traceparent</code> トレーシング。</li>
+          <li><code>RequestID</code>、<code>slog</code> ログ、グレースフルシャットダウン。</li>
+        </ul>
+      </section>
+
+      <section id="errors">
+        <h2>エラー</h2>
+        <p>デフォルトのエラーボディは JSON です。RFC 9457 Problem Details または HTML エラーページを選べます：</p>
+        <div class="code"><pre><code class="language-go">kernel.SetErrorHandler(http.ProblemHandler)
+// or: kernel.SetErrorHandler(http.HTMLErrorHandler)
+
+return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
+	WithExtension("code", "media_locked")</code></pre></div>
+      </section>
+
+      <section id="packages">
+        <h2>パッケージ</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>パッケージ</th><th>役割</th></tr></thead>
+            <tbody>
+              <tr><td><code>http</code></td><td>ルーター、コンテキスト、レスポンス、ミドルウェア、カーネル、バインディング、静的ファイル</td></tr>
+              <tr><td><code>middleware</code></td><td>ログ、リクエスト ID、セキュリティ、CSRF、レート制限、CORS、タイムアウト、ボディ制限、圧縮、署名付き URL、クライアント IP</td></tr>
+              <tr><td><code>auth</code></td><td>パスワード、署名付きトークン/URL、ユーザー、ポリシー</td></tr>
+              <tr><td><code>session</code></td><td>Cookie ベースのセッションとストア</td></tr>
+              <tr><td><code>database</code></td><td>SQL ビルダー、ページネーション、マイグレーション</td></tr>
+              <tr><td><code>cache</code>、<code>storage</code>、<code>queue</code>、<code>mail</code></td><td>アプリケーションインフラ</td></tr>
+              <tr><td><code>event</code>、<code>scheduler</code>、<code>console</code>、<code>view</code></td><td>アプリケーション構造とバックグラウンド処理</td></tr>
+              <tr><td><code>imaging</code>、<code>metrics</code>、<code>tracing</code>、<code>websocket</code></td><td>メディア、可観測性、リアルタイム</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="versioning">
+        <h2>バージョニング</h2>
+        <p><code>v1.0.0</code> で公開パッケージ API と生成コードのコントラクトが固定されました。後方互換の機能と修正はマイナー/パッチリリースとして提供され、非互換の変更には新しいメジャーバージョンが必要です。</p>
       </section>
 
       <footer class="site-footer">
@@ -95,8 +313,8 @@ go run .</code></pre></div>
         <span>v1.0.0 · Go 標準ライブラリのみ · コンパイル時指向</span>
         <span class="footer-links">
           <a href="https://github.com/Toolifya/bracket">GitHub</a> ·
-          <a href="https://github.com/Toolifya/bracket/blob/HEAD/CONTRIBUTING.md">Contributing</a> ·
-          <a href="https://github.com/Toolifya/bracket/blob/HEAD/LICENSE">MIT License</a>
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/CONTRIBUTING.md">コントリビュート</a> ·
+          <a href="https://github.com/Toolifya/bracket/blob/HEAD/LICENSE">MIT ライセンス</a>
         </span>
       </footer>
     </main>
