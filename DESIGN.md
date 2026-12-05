@@ -627,9 +627,9 @@ func SendWelcome(ctx context.Context, event *UserRegistered) error {
 ```
 
 - `//bracket:event NAME` bildirimi bir tipin doc yorumuna yazılır. Tip aynı pakette tanımlı, struct, generic olmayan ve alias olmayan bir tip olmalıdır. EVENT adı paket içinde tekil, boşluk içermeyen ve en fazla 255 bayttır; harf, rakam, `_`, `-`, `.` ve `:` kullanabilir.
-- `//bracket:listener EVENT` bildirimi paket düzeyi bir fonksiyonun doc yorumuna yazılır. Fonksiyon gövdesi olmalı ve tam olarak `func(context.Context, *EVENT_TİPİ) error` imzasını taşımalıdır. Metot, variadic, generic fonksiyon ve yanlış payload tipi reddedilir.
+- `//bracket:listener EVENT` bildirimi paket düzeyi bir fonksiyonun doc yorumuna yazılır. Fonksiyon gövdesi olmalı ve tam olarak `func(context.Context, *EVENT_TİPİ) error` imzasını taşımalıdır. Container listener `... -> @Controller.Method` ile yazılır; metot aynı imzaya sahip olmalı ve `@Controller` container'da bulunmalıdır. Variadic, generic fonksiyon ve yanlış payload tipi reddedilir.
 - Listener'ın bildirdiği event daha önce `//bracket:event` ile tanımlanmış olmalıdır. Bilinmeyen event, yinelenen event adı, aynı tipe iki event yönergesi ve aynı fonksiyona iki listener yönergesi üretim hatasıdır.
-- `Events` ve `NewEvents` adları rezervedir. Üretilen dosyanın import adları (`context`, `fmt`, `event`) ile çakışan paket düzeyi tip veya fonksiyon adları da reddedilir.
+- `Events`, `NewEvents` ve `NewEventsWith` adları rezervedir. Üretilen dosyanın import adları (`context`, `fmt`, `event`) ile çakışan paket düzeyi tip veya fonksiyon adları da reddedilir.
 
 Üretilen `events_gen.go` sözleşmesi:
 

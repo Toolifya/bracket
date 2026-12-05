@@ -5,12 +5,43 @@ import (
 	"fmt"
 	"go/format"
 	"strconv"
+
+	"github.com/Toolifya/bracket/internal/di"
 )
 
-// Render emits the events_gen.go source for model.
+// Render emits the events_gen.go source for model. It is the container-less
+// form used when every listener is a plain package-level function.
 func Render(model *Model) ([]byte, error) {
+	return RenderWith(model, nil)
+}
+
+// RenderWith emits events_gen.go, resolving @Controller.Method listeners
+// through the container model.
+//
+// When every listener is plain, "NewEvents()" is generated, as before. As soon
+// as one listener is a container listener, "NewEventsWith(container)" is
+// generated instead, so the container listeners can never be silently dropped.
+func RenderWith(model *Model, container *di.Model) ([]byte, error) {
 	if model.Empty() {
 		return nil, nil
+	}
+
+	handlers := make([]string, len(model.Listeners))
+	for index, listener := range model.Listeners {
+		if !listener.IsContainer() {
+			handlers[index] = listener.Func
+			continue
+		}
+		if container == nil {
+			return nil, fmt.Errorf("%s: listener %q needs a container provider for @%s",
+				listener.Pos, listener.Event, listener.DIController)
+		}
+		node, ok := container.LookupTypeName(listener.DIController)
+		if !ok {
+			return nil, fmt.Errorf("%s: no //bracket:provide or //bracket:inject value for @%s",
+				listener.Pos, listener.DIController)
+		}
+		handlers[index] = "container." + node.Field + "." + listener.DIMethod
 	}
 
 	var body bytes.Buffer
@@ -20,16 +51,22 @@ func Render(model *Model) ([]byte, error) {
 	body.WriteString("// Events is the generated dispatcher for this package.\n")
 	body.WriteString("type Events struct {\n\t*event.Dispatcher\n}\n\n")
 
-	body.WriteString("// NewEvents creates a dispatcher with every declared listener registered.\n")
-	body.WriteString("func NewEvents() (*Events, error) {\n")
+	if model.HasContainerListeners() {
+		body.WriteString("// NewEventsWith creates a dispatcher with every declared listener registered.\n")
+		body.WriteString("// @Controller.Method listeners are resolved through container.\n")
+		body.WriteString("func NewEventsWith(container *Container) (*Events, error) {\n")
+	} else {
+		body.WriteString("// NewEvents creates a dispatcher with every declared listener registered.\n")
+		body.WriteString("func NewEvents() (*Events, error) {\n")
+	}
 	body.WriteString("\tdispatcher := event.NewDispatcher()\n")
 	for _, declared := range model.Events {
 		fmt.Fprintf(&body, "\tif err := dispatcher.Declare(%s); err != nil {\n", strconv.Quote(declared.Name))
 		body.WriteString("\t\treturn nil, err\n\t}\n")
 	}
-	for _, listener := range model.Listeners {
+	for index, listener := range model.Listeners {
 		fmt.Fprintf(&body, "\tif err := dispatcher.Register(%s, event.Typed(%s)); err != nil {\n",
-			strconv.Quote(listener.Event), listener.Func)
+			strconv.Quote(listener.Event), handlers[index])
 		body.WriteString("\t\treturn nil, err\n\t}\n")
 	}
 	body.WriteString("\treturn &Events{Dispatcher: dispatcher}, nil\n")

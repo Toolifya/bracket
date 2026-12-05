@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Toolifya/bracket/internal/di"
 	"github.com/Toolifya/bracket/internal/load"
 )
 
@@ -119,6 +120,164 @@ func TestScanEventErrors(t *testing.T) {
 		{name: "import collision", source: "package demo\n//bracket:event user\ntype event struct{}", wantErr: "collides with an import"},
 	}
 
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			dir := writePackage(t, map[string]string{"events.go": testCase.source})
+			pkg, err := load.Load(dir, OutputFile)
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			if _, err := Scan(pkg); err == nil {
+				t.Fatal("Scan succeeded, want error")
+			} else if !strings.Contains(err.Error(), testCase.wantErr) {
+				t.Fatalf("error = %q, want substring %q", err, testCase.wantErr)
+			}
+		})
+	}
+}
+
+func TestRenderContainerListener(t *testing.T) {
+	dir := writePackage(t, map[string]string{
+		"events.go": `package demo
+
+import "context"
+
+//bracket:inject
+type App struct{}
+
+//bracket:event user.registered
+type UserRegistered struct {
+	Email string
+}
+
+//bracket:listener user.registered -> @App.OnRegistered
+func (a *App) OnRegistered(ctx context.Context, event *UserRegistered) error { return nil }
+`,
+	})
+	pkg, err := load.Load(dir, OutputFile)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	model, err := Scan(pkg)
+	if err != nil {
+		t.Fatalf("Scan: %v", err)
+	}
+	if len(model.Listeners) != 1 || !model.Listeners[0].IsContainer() {
+		t.Fatalf("listeners = %#v", model.Listeners)
+	}
+	container, err := di.Scan(pkg)
+	if err != nil {
+		t.Fatalf("di.Scan: %v", err)
+	}
+	source, err := RenderWith(model, container)
+	if err != nil {
+		t.Fatalf("RenderWith: %v", err)
+	}
+	text := string(source)
+	for _, want := range []string{
+		"func NewEventsWith(container *Container) (*Events, error)",
+		`event.Typed(container.App.OnRegistered)`,
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("generated source does not contain %q:\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "func NewEvents()") {
+		t.Errorf("container listeners must not generate a plain NewEvents:\n%s", text)
+	}
+}
+
+func TestRenderContainerListenerErrors(t *testing.T) {
+	model := &Model{PackageName: "demo", Listeners: []Listener{
+		{Event: "user.registered", DIController: "App", DIMethod: "OnRegistered"},
+	}}
+	if _, err := RenderWith(model, nil); err == nil || !strings.Contains(err.Error(), "needs a container provider") {
+		t.Fatalf("nil container error = %v", err)
+	}
+	if _, err := RenderWith(model, &di.Model{}); err == nil || !strings.Contains(err.Error(), "no //bracket:provide") {
+		t.Fatalf("missing provider error = %v", err)
+	}
+}
+
+func TestScanContainerListenerErrors(t *testing.T) {
+	tests := []struct {
+		name    string
+		source  string
+		wantErr string
+	}{
+		{
+			name: "controller on function",
+			source: `package demo
+import "context"
+//bracket:event user.registered
+type UserRegistered struct{}
+//bracket:listener user.registered -> @App.OnRegistered
+func OnRegistered(ctx context.Context, event *UserRegistered) error { return nil }
+`,
+			wantErr: "must be a method on App",
+		},
+		{
+			name: "receiver mismatch",
+			source: `package demo
+import "context"
+type App struct{}
+type Other struct{}
+//bracket:event user.registered
+type UserRegistered struct{}
+//bracket:listener user.registered -> @App.OnRegistered
+func (o *Other) OnRegistered(ctx context.Context, event *UserRegistered) error { return nil }
+`,
+			wantErr: "is a method on Other, not App",
+		},
+		{
+			name: "method name mismatch",
+			source: `package demo
+import "context"
+type App struct{}
+//bracket:event user.registered
+type UserRegistered struct{}
+//bracket:listener user.registered -> @App.OnRegistered
+func (a *App) Record(ctx context.Context, event *UserRegistered) error { return nil }
+`,
+			wantErr: "does not match the method Record",
+		},
+		{
+			name: "bad container syntax",
+			source: `package demo
+import "context"
+type App struct{}
+//bracket:event user.registered
+type UserRegistered struct{}
+//bracket:listener user.registered -> @App
+func (a *App) OnRegistered(ctx context.Context, event *UserRegistered) error { return nil }
+`,
+			wantErr: "must look like @Controller.Method",
+		},
+		{
+			name: "method signature",
+			source: `package demo
+import "context"
+type App struct{}
+//bracket:event user.registered
+type UserRegistered struct{}
+//bracket:listener user.registered -> @App.OnRegistered
+func (a *App) OnRegistered() error { return nil }
+`,
+			wantErr: "must have signature",
+		},
+		{
+			name: "reserved NewEventsWith",
+			source: `package demo
+import "context"
+var NewEventsWith = 1
+//bracket:event user.registered
+type UserRegistered struct{}
+//bracket:listener user.registered
+func OnRegistered(ctx context.Context, event *UserRegistered) error { return nil }
+`,
+			wantErr: "reserved",
+		},
+	}
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
 			dir := writePackage(t, map[string]string{"events.go": testCase.source})

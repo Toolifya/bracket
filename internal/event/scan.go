@@ -40,7 +40,7 @@ func Scan(pkg *load.Package) (*Model, error) {
 	}
 	model.PackagePath = pkg.ImportPath
 
-	for _, name := range []string{"Events", "NewEvents"} {
+	for _, name := range []string{"Events", "NewEvents", "NewEventsWith"} {
 		if object := typed.Scope().Lookup(name); object != nil {
 			return nil, fmt.Errorf("%s: bracket: identifier %s is reserved for generated events",
 				pkg.Fset.Position(object.Pos()), name)
@@ -94,20 +94,37 @@ func Scan(pkg *load.Package) (*Model, error) {
 			return nil, fmt.Errorf("%s: bracket: listener event %q is not declared",
 				candidate.pos, candidate.event)
 		}
-		object, ok := typed.Scope().Lookup(candidate.decl.Name.Name).(*types.Func)
-		if !ok {
-			return nil, fmt.Errorf("%s: bracket: listener function %s could not be resolved",
-				candidate.pos, candidate.decl.Name.Name)
+		if candidate.diController == "" {
+			object, ok := typed.Scope().Lookup(candidate.decl.Name.Name).(*types.Func)
+			if !ok {
+				return nil, fmt.Errorf("%s: bracket: listener function %s could not be resolved",
+					candidate.pos, candidate.decl.Name.Name)
+			}
+			signature, ok := object.Type().(*types.Signature)
+			if !ok || !validListenerSignature(signature, reference.named) {
+				return nil, fmt.Errorf("%s: bracket: listener function %s must have signature func(context.Context, *%s) error",
+					candidate.pos, candidate.decl.Name.Name, reference.event.Type)
+			}
+			model.Listeners = append(model.Listeners, Listener{
+				Event: candidate.event,
+				Func:  candidate.decl.Name.Name,
+				Pos:   candidate.pos,
+			})
+			continue
 		}
-		signature, ok := object.Type().(*types.Signature)
-		if !ok || !validListenerSignature(signature, reference.named) {
-			return nil, fmt.Errorf("%s: bracket: listener function %s must have signature func(context.Context, *%s) error",
+		signature, err := containerMethodSignature(typed, candidate)
+		if err != nil {
+			return nil, err
+		}
+		if !validListenerMethodSignature(signature, reference.named) {
+			return nil, fmt.Errorf("%s: bracket: container listener %s must have signature func(context.Context, *%s) error",
 				candidate.pos, candidate.decl.Name.Name, reference.event.Type)
 		}
 		model.Listeners = append(model.Listeners, Listener{
-			Event: candidate.event,
-			Func:  candidate.decl.Name.Name,
-			Pos:   candidate.pos,
+			Event:        candidate.event,
+			DIController: candidate.diController,
+			DIMethod:     candidate.diMethod,
+			Pos:          candidate.pos,
 		})
 	}
 
@@ -190,9 +207,11 @@ func eventDirectives(pkg *load.Package) ([]eventCandidate, error) {
 }
 
 type listenerCandidate struct {
-	decl  *ast.FuncDecl
-	event string
-	pos   token.Position
+	decl         *ast.FuncDecl
+	event        string
+	diController string
+	diMethod     string
+	pos          token.Position
 }
 
 func listenerDirectives(pkg *load.Package) ([]listenerCandidate, error) {
@@ -220,10 +239,6 @@ func listenerDirectives(pkg *load.Package) ([]listenerCandidate, error) {
 				if !ok {
 					return nil, fmt.Errorf("%s: bracket: //bracket:listener must be in the doc comment of a function", pos)
 				}
-				if function.Recv != nil {
-					return nil, fmt.Errorf("%s: bracket: listener %s must be a package-level function, not a method",
-						pos, function.Name.Name)
-				}
 				if function.Body == nil {
 					return nil, fmt.Errorf("%s: bracket: listener function %s must have a body",
 						pos, function.Name.Name)
@@ -232,12 +247,21 @@ func listenerDirectives(pkg *load.Package) ([]listenerCandidate, error) {
 					return nil, fmt.Errorf("%s: bracket: function %s already has a listener directive at %s",
 						pos, function.Name.Name, previous)
 				}
-				event, err := singleValue(args, "listener event name")
+				event, controller, method, err := parseListenerDirective(args, pos)
 				if err != nil {
-					return nil, fmt.Errorf("%s: %w", pos, err)
+					return nil, err
+				}
+				if err := checkReceiver(function, controller, method, pos); err != nil {
+					return nil, err
 				}
 				seen[function] = pos
-				found = append(found, listenerCandidate{decl: function, event: event, pos: pos})
+				found = append(found, listenerCandidate{
+					decl:         function,
+					event:        event,
+					diController: controller,
+					diMethod:     method,
+					pos:          pos,
+				})
 			}
 		}
 	}
@@ -282,8 +306,136 @@ func eventType(typed *types.Package, candidate eventCandidate) (*types.Named, er
 	return named, nil
 }
 
+// parseListenerDirective splits "EVENT [-> @Controller.Method]" into its parts.
+func parseListenerDirective(args string, pos token.Position) (string, string, string, error) {
+	fields := strings.Fields(args)
+	if len(fields) == 0 {
+		return "", "", "", fmt.Errorf("%s: bracket: listener event name is empty", pos)
+	}
+	event := fields[0]
+	rest := fields[1:]
+	if len(rest) > 0 && rest[0] == "->" {
+		rest = rest[1:]
+	}
+	switch {
+	case len(rest) == 0:
+		return event, "", "", nil
+	case len(rest) == 1 && strings.HasPrefix(rest[0], "@"):
+		controller, method, ok := strings.Cut(strings.TrimPrefix(rest[0], "@"), ".")
+		if !ok || !validIdentifier(controller) || !validIdentifier(method) {
+			return "", "", "", fmt.Errorf("%s: bracket: container listener %q must look like @Controller.Method",
+				pos, rest[0])
+		}
+		return event, controller, method, nil
+	default:
+		return "", "", "", fmt.Errorf("%s: bracket: expected \"event [-> @Controller.Method]\", got %q", pos, args)
+	}
+}
+
+// checkReceiver ties a directive to the function it annotates: plain listeners
+// must be package-level functions, container listeners must be methods on the
+// named controller.
+func checkReceiver(function *ast.FuncDecl, controller, method string, pos token.Position) error {
+	if controller == "" {
+		if function.Recv != nil {
+			return fmt.Errorf("%s: bracket: listener %s must be a package-level function, not a method; use @%s.%s for a container listener",
+				pos, function.Name.Name, receiverTypeName(function.Recv), function.Name.Name)
+		}
+		return nil
+	}
+	if function.Recv == nil {
+		return fmt.Errorf("%s: bracket: container listener %s must be a method on %s, not a package-level function",
+			pos, function.Name.Name, controller)
+	}
+	if got := receiverTypeName(function.Recv); got != controller {
+		return fmt.Errorf("%s: bracket: container listener %s is a method on %s, not %s",
+			pos, function.Name.Name, got, controller)
+	}
+	if function.Name.Name != method {
+		return fmt.Errorf("%s: bracket: container listener %s.%s does not match the method %s",
+			pos, controller, method, function.Name.Name)
+	}
+	return nil
+}
+
+func receiverTypeName(recv *ast.FieldList) string {
+	if recv == nil || len(recv.List) == 0 {
+		return ""
+	}
+	switch typ := recv.List[0].Type.(type) {
+	case *ast.Ident:
+		return typ.Name
+	case *ast.StarExpr:
+		if ident, ok := typ.X.(*ast.Ident); ok {
+			return ident.Name
+		}
+	case *ast.IndexExpr:
+		if ident, ok := typ.X.(*ast.Ident); ok {
+			return ident.Name
+		}
+	case *ast.IndexListExpr:
+		if ident, ok := typ.X.(*ast.Ident); ok {
+			return ident.Name
+		}
+	}
+	return ""
+}
+
+func validIdentifier(name string) bool {
+	if name == "" {
+		return false
+	}
+	for index, r := range name {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r == '_':
+		case r >= '0' && r <= '9' && index > 0:
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// containerMethodSignature resolves a container listener to the signature of
+// its method on the named controller type.
+func containerMethodSignature(pkg *types.Package, candidate listenerCandidate) (*types.Signature, error) {
+	typeName, ok := pkg.Scope().Lookup(candidate.diController).(*types.TypeName)
+	if !ok {
+		return nil, fmt.Errorf("%s: bracket: container listener %s could not resolve type %s",
+			candidate.pos, candidate.decl.Name.Name, candidate.diController)
+	}
+	named, ok := types.Unalias(typeName.Type()).(*types.Named)
+	if !ok {
+		return nil, fmt.Errorf("%s: bracket: container listener %s: %s is not a named type",
+			candidate.pos, candidate.decl.Name.Name, candidate.diController)
+	}
+	object, _, _ := types.LookupFieldOrMethod(named, true, pkg, candidate.diMethod)
+	function, ok := object.(*types.Func)
+	if !ok {
+		return nil, fmt.Errorf("%s: bracket: container listener %s: %s has no method %s",
+			candidate.pos, candidate.decl.Name.Name, candidate.diController, candidate.diMethod)
+	}
+	signature, ok := function.Type().(*types.Signature)
+	if !ok {
+		return nil, fmt.Errorf("%s: bracket: container listener %s could not be resolved",
+			candidate.pos, candidate.decl.Name.Name)
+	}
+	return signature, nil
+}
+
+// validListenerSignature reports whether signature is a plain listener:
+// func(context.Context, *Event) error.
 func validListenerSignature(signature *types.Signature, event *types.Named) bool {
-	if signature == nil || signature.Recv() != nil || signature.TypeParams().Len() > 0 || signature.Variadic() {
+	if signature == nil || signature.Recv() != nil {
+		return false
+	}
+	return validListenerMethodSignature(signature, event)
+}
+
+// validListenerMethodSignature reports whether signature is a container
+// listener method: func(Recv) (context.Context, *Event) error.
+func validListenerMethodSignature(signature *types.Signature, event *types.Named) bool {
+	if signature == nil || signature.TypeParams().Len() > 0 || signature.Variadic() {
 		return false
 	}
 	if signature.Params().Len() != 2 || signature.Results().Len() != 1 {
