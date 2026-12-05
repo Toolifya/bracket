@@ -21,7 +21,7 @@ func main() {
 	}
 
 	if len(os.Args) > 1 {
-		if err := console.Run(context.Background(), Commands, os.Args[1:]); err != nil {
+		if err := console.Run(context.Background(), CommandsWith(container), os.Args[1:]); err != nil {
 			log.Fatal(err)
 		}
 		return
