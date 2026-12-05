@@ -6,8 +6,10 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/Toolifya/bracket.svg)](https://pkg.go.dev/github.com/Toolifya/bracket)
 [![Go Report Card](https://goreportcard.com/badge/github.com/Toolifya/bracket)](https://goreportcard.com/report/github.com/Toolifya/bracket)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Go Version](https://img.shields.io/badge/go-1.24%2B-00ADD8?logo=go)](https://go.dev/dl/)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](go.mod)
 
-Bracket is a **zero-dependency, compile-time-oriented Go web framework** inspired by Laravel. It uses only the Go standard library and turns route, DI, config, validation, form, migration, command, scheduler, policy, view and event declarations into plain Go code.
+Bracket is a **zero-dependency, compile-time-oriented Go web framework**. It uses only the Go standard library and turns route, DI, config, validation, form, migration, command, scheduler, policy, view and event declarations into plain Go code.
 
 > Status: `v1.0.0` — stable API line. The v1 API contract is frozen; incompatible changes require a new major version.
 
@@ -129,6 +131,10 @@ return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
 - 5xx responses never include internal error details; `WithError` only feeds the error chain/logs.
 - The default `{"error": ...}` envelope remains unchanged; problem details are opt-in.
 - For server-rendered pages, `http.HTMLErrorHandler` writes an escaped HTML error page and lists validation fields.
+
+## Performance
+
+Local 4-core/8-thread run with 200 connections and 8s per endpoint: `/health` ~35.3k req/s, gzip ~32.6k, `/users/42` ~34.0k, `/search` ~21.0k, static ~21.8k, `POST /echo` ~26.7k, `/metrics` ~6.5k. **1,423,859 requests, zero 4xx/5xx.** See [benchmarks/loadtest](benchmarks/loadtest/README.md).
 
 ## Requirements
 

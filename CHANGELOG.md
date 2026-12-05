@@ -11,6 +11,7 @@ Bracket'in ilk kamuya açık sürümü. MIT lisanslı, sıfır bağımlılıklı
 - `middleware.ClientIP`: güvenilir proxy CIDR/IP listesiyle istemci adresini çözer. `X-Forwarded-For` (veya özel `Header`) yalnızca doğrudan eş güvenilirse okunur; zincir sağdan sola yürünür ve ilk güvenilmeyen adres seçilir. IPv4, IPv6, port ve tırnaklı değerler desteklenir.
 - `middleware.ClientIPFrom` ve `ClientIPConfig`; geçersiz başlık/proxy yapılandırması yapıcıda hata döner. `ClientIPKey` çözülen adresi otomatik kullanır, böylece `RateLimiter` ters proxy arkasında doğru anahtarla çalışır.
 - README dosyaları İngilizce, Türkçe, Almanca, İspanyolca, Fransızca, Japonca ve Basitleştirilmiş Çince olarak ayrıldı.
+- Eski framework karşılaştırmaları dokümantasyondan kaldırıldı; anlatım Go standart kütüphanesi, derleme zamanı ve sıfır bağımlılık eksenine taşındı. README’lere Go sürümü ve bağımlılık badge’leri eklendi.
 - Güvenlik ve davranış belgelerindeki kişisel iletişim bilgileri kaldırıldı; güvenlik bildirimleri GitHub Security Advisories'e yönlendirildi.
 
 ### HTTP çekirdeği

@@ -5,8 +5,10 @@
 [![CI](https://github.com/Toolifya/bracket/actions/workflows/ci.yml/badge.svg)](https://github.com/Toolifya/bracket/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/Toolifya/bracket.svg)](https://pkg.go.dev/github.com/Toolifya/bracket)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Go Version](https://img.shields.io/badge/go-1.24%2B-00ADD8?logo=go)](https://go.dev/dl/)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](go.mod)
 
-Bracket は Laravel に着想を得た、**依存パッケージ不要・コンパイル時指向**の Go 製 Web フレームワークです。Go 標準ライブラリのみを使い、ルート、DI、設定、バリデーション、フォーム、マイグレーション、コマンド、スケジューラ、ポリシー、ビュー、イベントの宣言を通常の Go コードに変換します。
+Bracket は **依存パッケージ不要・コンパイル時指向**の Go 製 Web フレームワークです。Go 標準ライブラリのみを使い、ルート、DI、設定、バリデーション、フォーム、マイグレーション、コマンド、スケジューラ、ポリシー、ビュー、イベントの宣言を通常の Go コードに変換します。
 
 ## 特長
 

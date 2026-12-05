@@ -2,7 +2,7 @@
 
 ## 1. Amaç
 
-Bracket, Laravel'in geliştirici deneyimini Go'nun derleme modeline taşıyan bir web framework'üdür. Laravel'in runtime sihrini taklit etmek yerine aynı ihtiyaçları derleme zamanında, açık kod üreterek karşılar.
+Bracket, geliştirici deneyimini Go'nun derleme modeline taşıyan bir web framework'üdür. Runtime sihri yerine aynı ihtiyaçları derleme zamanında, açık kod üreterek karşılar.
 
 Kurallar:
 
@@ -23,7 +23,7 @@ Bracket'te derleme zamanı şu anlama gelir:
 
 Bu, HTTP isteklerinin derleme zamanında işlendiği anlamına gelmez. Anlamı şudur: **keşif ve bağlama derleme zamanına taşınmıştır.** Çalışma zamanında yalnızca önceden üretilmiş, tip güvenli kod çalışır.
 
-Laravel'de `Route::get(...)` çağrıları ve service container çözümlemesi runtime'da yapılır. Bracket'te aynı bilgi üretilen Go kodunda sabittir.
+Klasik runtime framework'lerinde route kaydı ve service container çözümlemesi çalışma zamanında yapılır. Bracket'te aynı bilgi üretilen Go kodunda sabittir.
 
 ## 3. Katmanlar
 

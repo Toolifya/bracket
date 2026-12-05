@@ -6,8 +6,10 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/Toolifya/bracket.svg)](https://pkg.go.dev/github.com/Toolifya/bracket)
 [![Go Report Card](https://goreportcard.com/badge/github.com/Toolifya/bracket)](https://goreportcard.com/report/github.com/Toolifya/bracket)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Go Version](https://img.shields.io/badge/go-1.24%2B-00ADD8?logo=go)](https://go.dev/dl/)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](go.mod)
 
-Go için Laravel'den ilham alan, **derleme zamanı odaklı**, **sıfır bağımlılıklı** web framework'ü. Yalnızca Go standart kütüphanesini kullanır.
+Go için **derleme zamanı odaklı**, **sıfır bağımlılıklı** web framework'ü. Yalnızca Go standart kütüphanesini kullanır.
 
 > Sürüm notları: [CHANGELOG.md](CHANGELOG.md). Durum: `v1.0.0` — kararlı API. HTTP çekirdeği, derleme zamanı route/URL/container/config/doğrulama/form/migration/komut/görev/politika/görünüm/event üretimi, auth/session, `database/sql` builder'ları, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, görsel işleme, metrik/tracing ve CLI çalışıyor. Sürümleme politikası için [Sürümleme ve API kararlılığı](#sürümleme-ve-api-kararlılığı) bölümüne bakın.
 

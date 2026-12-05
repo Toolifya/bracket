@@ -5,8 +5,10 @@
 [![CI](https://github.com/Toolifya/bracket/actions/workflows/ci.yml/badge.svg)](https://github.com/Toolifya/bracket/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/Toolifya/bracket.svg)](https://pkg.go.dev/github.com/Toolifya/bracket)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Go Version](https://img.shields.io/badge/go-1.24%2B-00ADD8?logo=go)](https://go.dev/dl/)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](go.mod)
 
-Bracket est un **framework web Go sans dépendance, orienté compilation**, inspiré de Laravel. Il repose uniquement sur la bibliothèque standard de Go et transforme les routes, l'injection de dépendances, la configuration, la validation, les formulaires, les migrations, les commandes, le scheduler, les policies, les vues et les événements en code Go classique.
+Bracket est un **framework web Go sans dépendance, orienté compilation**. Il repose uniquement sur la bibliothèque standard de Go et transforme les routes, l'injection de dépendances, la configuration, la validation, les formulaires, les migrations, les commandes, le scheduler, les policies, les vues et les événements en code Go classique.
 
 ## Fonctionnalités
 

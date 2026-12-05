@@ -5,8 +5,10 @@
 [![CI](https://github.com/Toolifya/bracket/actions/workflows/ci.yml/badge.svg)](https://github.com/Toolifya/bracket/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/Toolifya/bracket.svg)](https://pkg.go.dev/github.com/Toolifya/bracket)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Go Version](https://img.shields.io/badge/go-1.24%2B-00ADD8?logo=go)](https://go.dev/dl/)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](go.mod)
 
-Bracket 是一个受 Laravel 启发、**零依赖、面向编译期**的 Go Web 框架。它只使用 Go 标准库，把路由、依赖注入、配置、验证、表单、迁移、命令、调度、策略、视图和事件声明转换为普通的 Go 代码。
+Bracket 是一个**零依赖、面向编译期**的 Go Web 框架。它只使用 Go 标准库，把路由、依赖注入、配置、验证、表单、迁移、命令、调度、策略、视图和事件声明转换为普通的 Go 代码。
 
 ## 特性
 
