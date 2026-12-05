@@ -19,12 +19,14 @@ const (
 	deleteCache       = "DELETE FROM cache WHERE key = ?"
 	clearCache        = "DELETE FROM cache"
 	deleteCachePrefix = "DELETE FROM cache WHERE key LIKE ? ESCAPE '!'"
+	purgeCache        = "DELETE FROM cache WHERE expires_at > 0 AND expires_at <= ?"
+	countCache        = "SELECT COUNT(*) FROM cache"
 )
 
 // SQLStore persists cached bytes in a fixed cache table. Değerler TEXT
 // sütununda base64 olarak saklanır; böylece sürücüden bağımsız çalışır.
 type SQLStore struct {
-	db  *database.DB
+	db  database.Executor
 	now func() time.Time
 }
 
@@ -34,6 +36,15 @@ func NewSQLStore(db *database.DB) *SQLStore {
 		panic("cache: nil database")
 	}
 	return &SQLStore{db: db, now: time.Now}
+}
+
+// NewSQLStoreWith creates a store around any executor, including a transaction
+// obtained from database.DB.Transaction. exec nil ise panic eder.
+func NewSQLStoreWith(exec database.Executor) *SQLStore {
+	if exec == nil {
+		panic("cache: nil database")
+	}
+	return &SQLStore{db: exec, now: time.Now}
 }
 
 // Ensure creates the cache table when it does not exist.
@@ -174,6 +185,42 @@ func (s *SQLStore) DeletePrefix(ctx context.Context, prefix string) (int, error)
 		return 0, fmt.Errorf("cache: delete prefix: %w", err)
 	}
 	return int(affected), nil
+}
+
+// Purge removes expired values and returns the number deleted. Values without
+// a TTL are kept.
+func (s *SQLStore) Purge(ctx context.Context) (int, error) {
+	if s == nil || s.db == nil {
+		return 0, ErrNilStore
+	}
+	if err := contextError(ctx); err != nil {
+		return 0, err
+	}
+	result, err := s.db.Exec(ctx, purgeCache, s.clock().Unix())
+	if err != nil {
+		return 0, fmt.Errorf("cache: purge: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return 0, fmt.Errorf("cache: purge: %w", err)
+	}
+	return int(affected), nil
+}
+
+// Len returns the number of cached rows, including expired rows that have not
+// been purged yet.
+func (s *SQLStore) Len(ctx context.Context) (int, error) {
+	if s == nil || s.db == nil {
+		return 0, ErrNilStore
+	}
+	if err := contextError(ctx); err != nil {
+		return 0, err
+	}
+	var count int
+	if err := s.db.QueryRow(ctx, countCache).Scan(&count); err != nil {
+		return 0, fmt.Errorf("cache: len: %w", err)
+	}
+	return count, nil
 }
 
 func (s *SQLStore) clock() time.Time {

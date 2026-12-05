@@ -143,6 +143,16 @@ func (c *fakeConn) ExecContext(ctx context.Context, query string, args []driver.
 			return fakeResult{affected: 1}, nil
 		}
 		return fakeResult{}, nil
+	case purgeSessions:
+		now := args[0].Value.(int64)
+		removed := int64(0)
+		for id, row := range c.db.sessions {
+			if row.expiresAt.Unix() <= now {
+				delete(c.db.sessions, id)
+				removed++
+			}
+		}
+		return fakeResult{affected: removed}, nil
 	default:
 		return nil, fmt.Errorf("fake: unexpected exec %q", query)
 	}

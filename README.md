@@ -11,7 +11,7 @@
 
 Bracket is a **zero-dependency, compile-time-oriented Go web framework**. It uses only the Go standard library and turns route, DI, config, validation, form, migration, command, scheduler, policy, view and event declarations into plain Go code.
 
-> Status: `v1.3.0` — stable API line. The v1 API contract is frozen; incompatible changes require a new major version.
+> Status: `v1.4.0` — stable API line. The v1 API contract is frozen; incompatible changes require a new major version.
 
 ## Why Bracket
 
@@ -76,7 +76,9 @@ Bracket is a **zero-dependency, compile-time-oriented Go web framework**. It use
 
 ### Data and infrastructure
 
-- `database/sql` connection management and SQL builders (JOIN, GROUP BY, HAVING, filters, pagination).
+- `database/sql` connection management and pure SQL builders: joins, CTEs, unions, upsert, `RETURNING`, row locking, filters and pagination.
+- Dialects for SQLite (`Question`), PostgreSQL (`Dollar`), MySQL (`Backtick`) and SQL Server (`Bracket`).
+- `Get` / `All` row scanning into structs or scalars.
 - Migration runner and `MigrateFromEnv`.
 - Memory/SQL TTL cache, single-flight `GetOrLoad`, `DeletePrefix`.
 - `os.Root` storage with `Stat` and `OpenSeeker` for Range media.
@@ -248,7 +250,7 @@ curl -X POST http://localhost:8080/users \
 | `github.com/Toolifya/bracket/middleware` | logging, request IDs, security headers, CSRF, rate limiting, CORS, timeout, body limit, compression, signed URLs, client IP |
 | `github.com/Toolifya/bracket/auth` | password hashing, signed tokens/URLs, users and policies |
 | `github.com/Toolifya/bracket/session` | cookie-backed sessions and stores |
-| `github.com/Toolifya/bracket/database` | SQL builders, pagination and migrations |
+| `github.com/Toolifya/bracket/database` | SQL builders, scanning, dialects, pagination and migrations |
 | `github.com/Toolifya/bracket/cache` | memory/SQL TTL cache and single-flight loading |
 | `github.com/Toolifya/bracket/storage` | `os.Root` local storage and range streams |
 | `github.com/Toolifya/bracket/queue` | file/SQL queues and workers |

@@ -439,7 +439,7 @@ defer db.Close()
 
 - `Open` ve `Wrap` bir `*DB` döndürür; `DB.Std()` her zaman kaçış kapısıdır.
 - `DB` ve `Tx`, `Executor` arayüzünü karşılar. Repository sözleşmeleri `context.Context` ve `database.Executor` alır; aynı repository hem transaction içinde hem dışında çalışır.
-- Sorgular `?` placeholder'ıyla yazılır; `DB` ve `Tx` her çağrıda dialect'e göre rebind eder. `Question` SQLite/MySQL, `Dollar` PostgreSQL içindir.
+- Sorgular `?` placeholder'ıyla yazılır; `DB` ve `Tx` her çağrıda dialect'e göre rebind eder. `Question` SQLite, `Dollar` PostgreSQL, `Backtick` MySQL ve `Bracket` SQL Server içindir; `Quote` tanımlayıcıları dialect'e göre kaçırır.
 - `DB.Transaction`, fonksiyon hatasında veya panic'te rollback, başarıda commit eder.
 
 Query builder:
@@ -453,11 +453,23 @@ query, args, err := database.Select("id", "name").
 
 - `Build` saftır: SQL metni ve argüman sırası üretir, veritabanına dokunmaz.
 - `Select`, `Insert`, `Update` ve `Delete` builder'ları aynı `Builder` arayüzünü uygular.
-- `Select` ayrıca `Join`/`LeftJoin`, `GroupBy` ve parametreli `Having` destekler; tablo ve sütun adları katı tanımlayıcı kuralıyla doğrulanır. `SelectRaw`/`RawColumns` sabit ifadeler için doğrulamasız kaçış kapısıdır.
+- `Select` ayrıca `Join`/`LeftJoin`/`RightJoin`/`FullJoin`, `Distinct`, `With` (CTE), `Union`/`UnionAll`, `GroupBy`, parametreli `Having` ve `ForUpdate`/`ForShare` destekler; tablo ve sütun adları katı tanımlayıcı kuralıyla doğrulanır. `SelectRaw`/`RawColumns` sabit ifadeler için doğrulamasız kaçış kapısıdır.
 - `Update` ve `Delete` en az bir koşul ister; tüm satırlar için açıkça `.All()` çağrılır.
-- `Select` koşul yardımcıları `WhereEq`, `WhereNe`, `WhereGt`/`WhereGte`/`WhereLt`/`WhereLte`, `WhereIn`, `WhereNull`/`WhereNotNull` ve `WhereContains` sunar. `WhereContains` LIKE jokerlerini (`%`, `_`, `!`) `ESCAPE '!'` ile kaçırır.
+- `Select` koşul yardımcıları `WhereEq`, `WhereNe`, `WhereGt`/`WhereGte`/`WhereLt`/`WhereLte`, `WhereIn`/`WhereNotIn`, `WhereBetween`/`WhereNotBetween`, `WhereNull`/`WhereNotNull`, `WhereLike`/`WhereNotLike` ve `WhereContains` sunar. `WhereContains` LIKE jokerlerini (`%`, `_`, `!`) `ESCAPE '!'` ile kaçırır.
+- `Insert` çoklu satır, `OnConflict(...).DoUpdate(...)`/`DoNothing()` (PostgreSQL/SQLite) ve `OnDuplicateKey(...)` (MySQL) ile upsert destekler; `Returning(...)` PostgreSQL/SQLite'ta etkilenen satırları döndürür.
+- `Update` `Increment`/`Decrement` ve `Returning`; `Delete` `Returning` sunar. `database.Expr` güvenilir sabit ham ifadeler içindir.
 - `database.Page`/`NewPage` 1-tabanlı sayfalamayı normalize eder (varsayılan boyut 20, üst sınır 100); `SelectBuilder.Paginate` buna göre `LIMIT`/`OFFSET` uygular.
 - Boş tablo/kolon, boş koşul, argüman sayısı uyuşmazlığı ve negatif limit `Build` hatasıdır.
+
+Satır tarama:
+
+```go
+var users []User
+err := database.All(ctx, db, &users, "SELECT id, name FROM users WHERE active = ?", true)
+```
+
+- `Get` tek satırı, `All` tüm satırları tarar. Kolonlar önce `db`, sonra `json` etiketi, sonra alan adıyla büyük/küçük harf duyarsız eşlenir; gömülü struct'lar düzleştirilir, bilinmeyen kolonlar atlanır, NULL pointer alanları `nil` bırakır.
+- Tarama `reflect` kullanır; framework'ün DI/route/validation yolundaki "runtime reflection yok" kuralı bu yardımcı için geçerli değildir. Sıcak yollarda generated `Scan` tercih edilebilir.
 
 Migration'lar Go fonksiyonlarıdır:
 
@@ -702,6 +714,14 @@ return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
 - Yeni bir modül eklenirken önce `DESIGN.md` içinde sözleşmesi yazılır, sonra testleri, sonra uygulaması gelir.
 
 ## 7. Yol Haritası
+
+### v1.4.0 — Tam SQL desteği ve CSRF düzeltmesi (tamamlandı)
+
+- SQL builder'ları: `DISTINCT`, CTE (`With`), `UNION`/`UNION ALL`, `RIGHT`/`FULL JOIN`, `BETWEEN`/`LIKE`/`NOT IN`, `FOR UPDATE`/`FOR SHARE`, upsert (`OnConflict`/`OnDuplicateKey`), `Returning` ve `Expr`.
+- Dialect'ler: `Backtick` (MySQL) ve `Bracket` (SQL Server); güvenli tanımlayıcı kaçışı.
+- `Get`/`All` satır tarama; `db`/`json` etiketleri, gömülü struct, pointer ve `sql.Scanner` alanları.
+- SQL store'larında transaction uyumlu constructor'lar, `Purge`/`Len`/`Reset`.
+- `CSRFConfig.Except` muafiyeti router ile aynı kanonik yolu kullanır; dot-segment kaçışı kapatıldı.
 
 ### v1.3.0 — Çoklu dosya akışı ve container schedule/policy (tamamlandı)
 

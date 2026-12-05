@@ -11,7 +11,7 @@
 
 Go için **derleme zamanı odaklı**, **sıfır bağımlılıklı** web framework'ü. Yalnızca Go standart kütüphanesini kullanır.
 
-> Sürüm notları: [CHANGELOG.md](CHANGELOG.md). Durum: `v1.3.0` — kararlı API. HTTP çekirdeği, derleme zamanı route/URL/container/config/doğrulama/form/migration/komut/görev/politika/görünüm/event üretimi, auth/session, `database/sql` builder'ları, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, görsel işleme, metrik/tracing ve CLI çalışıyor. Sürümleme politikası için [Sürümleme ve API kararlılığı](#sürümleme-ve-api-kararlılığı) bölümüne bakın.
+> Sürüm notları: [CHANGELOG.md](CHANGELOG.md). Durum: `v1.4.0` — kararlı API. HTTP çekirdeği, derleme zamanı route/URL/container/config/doğrulama/form/migration/komut/görev/politika/görünüm/event üretimi, auth/session, `database/sql` builder'ları, cache/storage, queue/mail/event/scheduler, SSE/WebSocket, imzalı URL'ler, görsel işleme, metrik/tracing ve CLI çalışıyor. Sürümleme politikası için [Sürümleme ve API kararlılığı](#sürümleme-ve-api-kararlılığı) bölümüne bakın.
 
 ## İlkeler
 
@@ -755,7 +755,23 @@ query, args, err := database.SelectRaw("users.id", "COUNT(posts.id)").
 
 `SelectRaw`/`RawColumns`, `COUNT(...)` gibi sabit ifadeler için doğrulamasız kaçış kapısıdır; değerler yine parametre olarak bağlanır. Yalnızca güvenilir sabit SQL ile kullanın.
 
-Filtre yardımcıları: `WhereNe`, `WhereGt`/`WhereGte`/`WhereLt`/`WhereLte` ve `WhereContains`. `WhereContains` LIKE jokerlerini kaçırır; kullanıcı araması `%`/`_` ile genişleyemez.
+Filtre yardımcıları: `WhereNe`, `WhereGt`/`WhereGte`/`WhereLt`/`WhereLte`, `WhereNotIn`, `WhereBetween`/`WhereNotBetween`, `WhereLike`/`WhereNotLike` ve `WhereContains`. `WhereContains` LIKE jokerlerini kaçırır; kullanıcı araması `%`/`_` ile genişleyemez.
+
+Dialect'ler: `Question` SQLite, `Dollar` PostgreSQL, `Backtick` MySQL ve `Bracket` SQL Server içindir; `Quote` tanımlayıcıları dialect'e göre kaçırır. Builder'lar `DISTINCT`, CTE (`With`), `UNION`/`UNION ALL`, `RIGHT`/`FULL JOIN`, `FOR UPDATE`/`FOR SHARE` ve çoklu satır INSERT destekler. Upsert için `OnConflict(...).DoUpdate(...)`/`DoNothing()` (PostgreSQL/SQLite) veya `OnDuplicateKey(...)` (MySQL); `Returning(...)` PostgreSQL/SQLite'ta eklenen/güncellenen satırları döner. `database.Expr`, güvenilir sabit ham SQL ifadeleri içindir:
+
+```go
+database.InsertInto("users").Columns("id", "name").Values(1, "Ada").
+	OnConflict("id").DoUpdate("name", database.Expr("excluded.name"))
+```
+
+`Get` ve `All`, satırları struct'lara (`db`, sonra `json` etiketi, sonra alan adı; büyük/küçük harf duyarsız) veya skalerlere tarar; bilinmeyen kolonlar atlanır, NULL için pointer alanlar `nil` kalır:
+
+```go
+var users []User
+err := database.All(ctx, db, &users, "SELECT id, name FROM users WHERE active = ?", true)
+```
+
+Session, cache ve rate limiter SQL store'ları `NewSQLStoreWith(exec)` / `NewSQLRateLimitStoreWith(exec)` ile transaction içinde de çalışır. `Purge` süresi dolmuş kayıtları siler; cache `Len`, rate limiter `Reset` sunar.
 
 Sayfalama için `database.NewPage` ve `SelectBuilder.Paginate` kullanılır; boyut varsayılan 20, üst sınır 100'dür:
 
@@ -1512,6 +1528,7 @@ Uçtan uca yük testi için `benchmarks/loadtest` (bombardier) kullanılabilir. 
 - `v1.1.1` — ✅ `bracket.Version` sabiti ve dokümantasyon sürüm etiketleri yayınlanan sürümle eşitlendi.
 - `v1.2.0` — ✅ container tabanlı console komutları (`CommandsWith`), `FormFileStream` ile akışlı yükleme ve `ErrNilWriter`.
 - `v1.3.0` — ✅ `FormFilesStream` ile çoklu dosya akışı ve container tabanlı zamanlanmış görev/politika biçimleri (`SchedulesWith`, `PoliciesWith`, `CheckPolicyWith`).
+- `v1.4.0` — ✅ tam SQL builder/dialect/tarama desteği, container event listener'ları, container'lı web şablonu ve CSRF dot-segment kaçış düzeltmesi.
 - Sonraki sürümler — geriye uyumlu özellikler ve düzeltmeler; kırıcı değişiklikler yalnızca major sürümde.
 
 İlk kamu sürümü öncesi iç kilometre taşları [DESIGN.md](DESIGN.md) ve [docs/internal-changelog.md](docs/internal-changelog.md) içinde korunur. Her modül eklenmeden önce `DESIGN.md` içinde sözleşmesi tanımlanır.

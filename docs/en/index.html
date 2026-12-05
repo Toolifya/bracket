@@ -16,7 +16,7 @@
       <span class="brand-mark">{</span>
       <span class="brand-name">bracket</span>
       <span class="brand-mark">}</span>
-      <span class="version-badge">v1.3.0</span>
+      <span class="version-badge">v1.4.0</span>
     </a>
     <div class="topbar-actions">
       <label class="search">
@@ -89,7 +89,7 @@
           <span class="pill">stdlib only</span>
           <span class="pill">no reflection</span>
           <span class="pill">Go 1.24+</span>
-          <span class="pill">v1.3.0</span>
+          <span class="pill">v1.4.0</span>
         </div>
       </section>
 
@@ -214,9 +214,16 @@ type Config struct {
         <h2>Database and migrations</h2>
         <ul>
           <li><code>database/sql</code> connection management.</li>
-          <li>Pure SQL builders: SELECT, INSERT, UPDATE, DELETE, JOIN, GROUP BY, HAVING, filters and pagination.</li>
+          <li>Pure SQL builders: SELECT, INSERT, UPDATE, DELETE, joins, CTEs, unions, <code>DISTINCT</code>, <code>BETWEEN</code>/<code>LIKE</code>/<code>NOT IN</code>, row locking, upsert, <code>RETURNING</code> and <code>Expr</code>.</li>
+          <li>Dialects: <code>Question</code> (SQLite), <code>Dollar</code> (PostgreSQL), <code>Backtick</code> (MySQL) and <code>Bracket</code> (SQL Server).</li>
+          <li><code>Get</code> / <code>All</code> row scanning into structs or scalars.</li>
           <li>Generated migrations and <code>MigrateFromEnv</code>.</li>
         </ul>
+        <div class="code"><pre><code class="language-go">database.InsertInto("users").Columns("id", "name").Values(1, "Ada").
+	OnConflict("id").DoUpdate("name", database.Expr("excluded.name"))
+
+var users []User
+err := database.All(ctx, db, &users, "SELECT id, name FROM users")</code></pre></div>
         <div class="code"><pre><code class="language-go">//bracket:migration 0001_init
 func Init(ctx context.Context, tx *database.Tx) error {
 	return nil
@@ -356,7 +363,7 @@ return http.NewProblem(http.StatusForbidden, "Forbidden", "no access").
           <span class="brand-name">bracket</span>
           <span class="brand-mark">}</span>
         </a>
-        <span>v1.3.0 · Go standard library only · compile-time oriented</span>
+        <span>v1.4.0 · Go standard library only · compile-time oriented</span>
         <span class="footer-links">
           <a href="https://github.com/Toolifya/bracket">GitHub</a> ·
           <a href="https://github.com/Toolifya/bracket/blob/HEAD/CONTRIBUTING.md">Contributing</a> ·
