@@ -714,6 +714,7 @@ func UploadStream(c *http.Context) error {
 - Multipart gövde de aynı 10 MiB sınırına tabidir; aşım `413`, eksik dosya `400` (`ErrFileNotFound`), bozuk multipart `400`, desteklenmeyen içerik türü `415` olur.
 - `FormFile`/`FormFiles`, multipart olmayan isteklerde hata yerine dosya yokmuş gibi davranır. `MultipartForm` ve `ParseMultipartForm` ayrıştırılmış formu istek üzerinde önbelleğe alır.
 - `FormFileStream(field, maxBytes, dst)`, gövdeyi forma çözümlemeden `dst` yazıcısına akıtır ve `FileStream` (`Field`, `Filename`, `ContentType`, `Size`) döner. `maxBytes` aşımı `ErrBodyTooLarge` (413), eksik alan `ErrFileNotFound` (400), desteklenmeyen içerik türü `415` olur. Aynı istekte `FormFile`/`FormFiles` ile karıştırılmamalıdır.
+- `FormFilesStream(field, maxBytes, create)`, aynı alandaki her dosyayı `create(FileStream)` ile seçilen bir `io.Writer`'a akıtır ve `[]FileStream` döner. Alan yoksa veya istek multipart değilse boş liste döner; `maxBytes` her dosyaya ayrı uygulanır. Yazıcı `io.Closer` ise işlem sonunda kapatılır; hata durumunda o ana kadar akıtılan dosyalar döner.
 - Dosya türü, boyutu ve içeriği uygulama tarafından ayrıca doğrulanmalıdır. `Save` yalnızca yol kaçışını engeller; kötü amaçlı dosya içeriğini temizlemez.
 
 ## Veritabanı ve Migration

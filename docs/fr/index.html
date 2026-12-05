@@ -175,7 +175,7 @@ return stream.Send("progress", map[string]int{"percent": 50})</code></pre></div>
         <h2>Binding et validation</h2>
         <ul>
           <li><code>BindJSON</code>, <code>BindForm</code>, <code>BindQuery</code>.</li>
-          <li>Téléversements multipart avec <code>FormFile</code> et <code>FormFiles</code>, et streaming économe en mémoire via <code>FormFileStream</code>.</li>
+          <li>Téléversements multipart avec <code>FormFile</code> et <code>FormFiles</code>, et streaming économe en mémoire via <code>FormFileStream</code> et <code>FormFilesStream</code>.</li>
           <li>Règles générées : <code>required</code>, <code>min/max</code>, <code>email</code>, <code>url</code>, <code>uuid</code>, <code>gt/lt</code>, <code>eqfield/nefield</code>, structures imbriquées, slices, maps et pointeurs.</li>
           <li>Les clés d'erreur utilisent <code>json</code>, puis <code>form</code>, puis le nom du champ Go. Les champs non requis ignorent les autres règles lorsqu'ils sont à zéro/vides ; ajoutez <code>required</code> lorsque <code>min/max</code> doit s'appliquer à zéro.</li>
         </ul>

@@ -174,7 +174,7 @@ return stream.Send("progress", map[string]int{"percent": 50})</code></pre></div>
         <h2>绑定与校验</h2>
         <ul>
           <li><code>BindJSON</code>、<code>BindForm</code>、<code>BindQuery</code>。</li>
-          <li>使用 <code>FormFile</code> 和 <code>FormFiles</code> 处理 multipart 上传，并通过 <code>FormFileStream</code> 实现内存友好的流式传输。</li>
+          <li>使用 <code>FormFile</code> 和 <code>FormFiles</code> 处理 multipart 上传，并通过 <code>FormFileStream</code> 和 <code>FormFilesStream</code> 实现内存友好的流式传输。</li>
           <li>生成的规则：<code>required</code>、<code>min/max</code>、<code>email</code>、<code>url</code>、<code>uuid</code>、<code>gt/lt</code>、<code>eqfield/nefield</code>、嵌套结构体、切片、映射和指针。</li>
           <li>错误键依次使用 <code>json</code>、<code>form</code>，然后是 Go 字段名。非必填字段在零值/空值时会跳过其他规则；当 <code>min/max</code> 必须在零值时生效，请添加 <code>required</code>。</li>
         </ul>

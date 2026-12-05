@@ -2,6 +2,12 @@
 
 Tüm önemli değişiklikler bu dosyada tutulur. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralandırılır.
 
+## [Yayınlanmadı]
+
+### Eklenen
+
+- `http.Context.FormFilesStream`: aynı alandaki her dosyayı `create(FileStream)` ile seçilen bir `io.Writer`'a akıtır ve `[]FileStream` döner. `FormFiles` gibi eksik alan veya multipart olmayan istekte boş liste döner; `maxBytes` her dosyaya ayrı uygulanır, `io.Closer` yazıcılar işlem sonunda kapatılır ve hata durumunda o ana kadar akıtılan dosyalar döner.
+
 ## [1.2.0] - 2026-12-05
 
 ### Eklenen
